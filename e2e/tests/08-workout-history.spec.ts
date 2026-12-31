@@ -98,6 +98,7 @@ test("history export controls download the completed workout in both formats", a
   await finishQuickWorkout(page);
   await openWorkoutHistory(page);
 
+  await page.getByRole("button", { name: "Export", exact: true }).click();
   for (const format of ["CSV", "JSON"]) {
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: `Export ${format}`, exact: true }).click();

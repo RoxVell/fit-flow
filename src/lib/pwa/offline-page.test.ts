@@ -17,7 +17,7 @@ function runOfflinePage(opts: { onLine: boolean; ping: () => Promise<Response> }
   const fetch = vi.fn(opts.ping);
   const navigator = { onLine: opts.onLine };
   const sandbox = {
-    document: { getElementById: () => btn },
+    document: { getElementById: () => btn, documentElement: { dataset: {} }, cookie: "" },
     window: {
       addEventListener: (type: string, fn: Listener) => {
         listeners.set(type, [...(listeners.get(type) ?? []), fn]);

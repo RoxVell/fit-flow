@@ -1,21 +1,26 @@
-import { TrendingUp } from "lucide-react";
 import type { PersonalRecord } from "@/lib/db/types";
+import { useFormat } from "@/lib/i18n/use-format";
+import { useT } from "@/lib/i18n/use-t";
 import { getPrImprovement } from "@/lib/workout/pr-improvement";
 
-export function PrImprovement({ record, history, unit }: {
+export function PrImprovement({ record, history }: {
   record: PersonalRecord;
   history: PersonalRecord[];
-  unit: string;
 }) {
+  const { formatNumber } = useFormat();
+  const t = useT();
   const improvement = getPrImprovement(record, history);
   if (!improvement) return null;
+  const { absolute, percent } = improvement;
   return (
-    <p className="mt-0.5 flex flex-wrap items-center justify-end gap-0.5 text-[11px] text-green-500 tabular-nums">
-      <TrendingUp className="h-3 w-3" />
-      +{improvement.absolute.toFixed(2)} {unit}
-      {improvement.percent !== null && (
-        <span className="text-green-500/70">(+{improvement.percent.toFixed(1)}%)</span>
-      )}
-    </p>
+    <div className="flex flex-wrap justify-between gap-x-2 text-sm tabular-nums">
+      <span className="text-muted-foreground">
+        {t.workout.previousValue} {formatNumber(record.value - absolute)} {t.dashboard.kg}
+      </span>
+      <span className="ml-auto font-medium text-success">
+        +{formatNumber(absolute)} {t.dashboard.kg}
+        {percent !== null && <span> · +{formatNumber(Math.round(percent * 10) / 10)}%</span>}
+      </span>
+    </div>
   );
 }

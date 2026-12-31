@@ -56,7 +56,7 @@ export function BodyMeasurementForm({
   };
 
   const renderMetricInput = (field: BodyMetricField, sideLabel?: string) => (
-    <div key={field} className={cn("flex items-center gap-2", sideLabel ? "flex-1" : "w-28")}>
+    <div key={field} className={cn("flex items-center gap-2", sideLabel ? "min-w-0 flex-1" : "w-28")}>
       {sideLabel && (
         <span className="w-10 shrink-0 text-xs text-muted-foreground">{sideLabel}</span>
       )}
@@ -76,7 +76,7 @@ export function BodyMeasurementForm({
             : t.progress.bodyMeasurements[field]
         }
       />
-      <span className="w-6 shrink-0 text-xs text-muted-foreground">{field === "weight" ? "kg" : "cm"}</span>
+      <span className="w-6 shrink-0 text-xs text-muted-foreground">{field === "weight" ? t.dashboard.kg : t.progress.cm}</span>
     </div>
   );
 
@@ -86,7 +86,7 @@ export function BodyMeasurementForm({
         <div className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {t.progress.measurementDate}
         </div>
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="panel overflow-hidden">
           <div className="px-4 py-3.5">
             <DatePicker value={date} onChange={setDate} locale={locale} />
           </div>
@@ -97,7 +97,7 @@ export function BodyMeasurementForm({
         <div className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {t.progress.bodyMeasurementsTitle}
         </div>
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="panel overflow-hidden">
           <div className="divide-y divide-border">
             {BODY_SINGLE_METRIC_FIELDS.map((field) => (
               <div key={field} className="flex items-center gap-3 px-4 py-3.5">
@@ -122,7 +122,7 @@ export function BodyMeasurementForm({
             ))}
           </div>
         </div>
-        <p className="mt-2 px-1 text-xs text-muted-foreground">{t.progress.atLeastOneMetric}</p>
+        {!entered.length && <p className="mt-2 px-1 text-xs text-muted-foreground">{t.progress.atLeastOneMetric}</p>}
       </section>
 
       {error && <p role="alert" className="px-1 text-sm text-destructive">{error}</p>}
@@ -140,7 +140,7 @@ export function BodyMeasurementForm({
         onBack={onBack}
       />
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-lg px-4 py-6 pb-24">{formBody}</div>
+        <div className="mx-auto max-w-lg px-4 py-6">{formBody}</div>
       </div>
     </div>
   );

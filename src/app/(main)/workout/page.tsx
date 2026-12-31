@@ -1,10 +1,15 @@
 "use client";
 
 import { Suspense, useState, useEffect } from "react";
+import Link from "next/link";
+import { addDays, startOfWeek } from "date-fns";
 import { useRouter } from "next/navigation";
-import { Play, Dumbbell, ChevronDown, CalendarDays } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useActiveProgram, useWorkoutDraft } from "@/lib/hooks/use-data";
+import { Play, Dumbbell, ChevronDown, CalendarDays, HeartPulse } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useActiveProgram, useWorkoutDraft, useCompletedWorkoutLogs } from "@/lib/hooks/use-data";
+import { useToday } from "@/lib/hooks/use-today";
+import { activeWorkoutUrl, scheduledSession } from "@/lib/workout/schedule";
+import { formatDateKey } from "@/lib/utils/date";
 import { useExerciseLookup } from "@/lib/hooks/use-exercise-lookup";
 import { useSearchParamTab } from "@/lib/hooks/use-search-param-tab";
 import { useT } from "@/lib/i18n/use-t";
@@ -23,13 +28,9 @@ import {
 
 type Tab = "plan" | "history";
 
-function activeWorkoutUrl(sessionId: string | null) {
-  return sessionId ? `/workout/active?session=${encodeURIComponent(sessionId)}` : "/workout/active";
-}
-
 function WorkoutPlanSkeleton() {
   return (
-    <div className="space-y-4 px-4 pb-24 pt-[calc(env(safe-area-inset-top)+1rem)]">
+    <div className="app-page">
       <Skeleton className="h-8 w-32 rounded-lg" />
       <Skeleton className="h-10 w-full rounded-lg" />
       <Skeleton className="h-64 w-full rounded-xl" />
@@ -61,8 +62,13 @@ function WorkoutPlanPageInner() {
   }
 
   return (
-    <div className="space-y-4 px-4 pb-24 pt-[calc(env(safe-area-inset-top)+1rem)]">
-      <h1 className="text-2xl font-bold">{t.workout.title}</h1>
+    <div className="app-page">
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="page-title">{t.workout.title}</h1>
+        <Link href="/workout/cardio" className="flex min-h-9 items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-brand hover:bg-brand-soft">
+          <HeartPulse className="size-4" aria-hidden />{t.cardio.title}
+        </Link>
+      </header>
 
       <SegmentedTabs
         selectionMode="tabs"
@@ -82,18 +88,27 @@ function WorkoutPlanPageInner() {
 function WorkoutPlanTab() {
   const router = useRouter();
   const t = useT();
-  const { dayLabels } = useFormat();
+  const { dayLabels, dayOptions, locale, muscleGroupLabel } = useFormat();
   const program = useActiveProgram();
   const { getName } = useExerciseLookup();
-  const today = new Date().getDay();
+  const today = useToday();
+  const monday = startOfWeek(today, { weekStartsOn: 1 });
+  const sunday = addDays(monday, 6);
+  const sameMonth = monday.getMonth() === sunday.getMonth();
+  const weekDate = new Intl.DateTimeFormat(locale, { day: "numeric", month: sameMonth ? "long" : "short" });
+  const weekLabel = sameMonth
+    ? weekDate.formatRange(monday, sunday)
+    : `${weekDate.format(monday)} – ${weekDate.format(sunday)}`;
+  const logs = useCompletedWorkoutLogs(50);
+  const completedDays = new Set(logs?.map((log) => formatDateKey(new Date(log.startedAt))));
 
   const [starting, setStarting] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showPicker, setShowPicker] = useState(false);
 
-  const todaySession = program?.sessions.find((s) => s.dayOfWeek === today);
+  const todaySession = program?.sessions.find((s) => s.dayOfWeek === today.getDay());
   const selectedSession = program?.sessions.find((s) => s.id === selectedId)
-    ?? todaySession ?? program?.sessions[0];
+    ?? scheduledSession(program?.sessions ?? [], today.getDay());
 
   if (program === undefined) {
     return (
@@ -104,82 +119,115 @@ function WorkoutPlanTab() {
     );
   }
 
-  if (!program) {
+  if (!program?.sessions.length) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-12">
         <Dumbbell className="h-12 w-12 text-muted-foreground" />
         <p className="text-sm text-muted-foreground text-center">
-          {t.workout.noActiveProgram}
+          {program ? t.programs.noSessionsYet : t.workout.noActiveProgram}
           <br />
           {t.workout.createInPrograms}
         </p>
+        <Link href={program ? `/programs/create?edit=${encodeURIComponent(program.id)}` : "/programs/create"}
+          className={buttonVariants({ className: "mt-1 h-11 w-full max-w-[300px] rounded-xl" })}>
+          {program ? t.programs.editProgram : t.programs.createNew}
+        </Link>
       </div>
     );
   }
 
-  const exercises = selectedSession?.exercises || [];
+  const exercises = selectedSession?.exercises ?? [];
+  const totalSets = exercises.reduce((sum, item) => sum + item.targetSets, 0);
+  const groups = [...new Set(exercises.flatMap(({ exercise }) =>
+    exercise ? [muscleGroupLabel(exercise.muscleGroup)] : []
+  ))].slice(0, 2);
+  const subtitle = new Intl.ListFormat(locale).format(
+    groups.map((group, i) => i > 0 && locale === "ru" ? group.toLowerCase() : group)
+  );
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-sm text-muted-foreground">
-          {program.name} &middot; {program.daysPerWeek} {t.workout.daysPerWeek}
-        </p>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[14px] text-muted-foreground">
+        <h2 className="text-base font-semibold text-foreground [overflow-wrap:anywhere]">{program.name}</h2>
+        <span>{t.workout.daysPerWeek(program.daysPerWeek)}</span>
+        <span className="ml-auto">{weekLabel}</span>
       </div>
-
+      <div className="grid grid-cols-7 gap-1">
+        {dayOptions.map(({ value, label }, index) => {
+          const date = addDays(monday, index);
+          const session = program.sessions.find((item) => item.dayOfWeek === value);
+          const selected = value === selectedSession?.dayOfWeek;
+          const isToday = value === today.getDay();
+          const completed = completedDays.has(formatDateKey(date));
+          return (
+            <button
+              type="button"
+              key={value}
+              disabled={!session}
+              aria-pressed={selected}
+              aria-current={isToday ? "date" : undefined}
+              onClick={() => session && setSelectedId(session.id)}
+              className={cn(
+                "flex min-h-[64px] flex-col items-center justify-center rounded-xl border bg-card text-xs",
+                selected && "border-action bg-action text-primary-foreground",
+                !selected && isToday && "border-brand",
+                !session && "text-muted-foreground"
+              )}
+            >
+              <span className={cn("capitalize", !selected && "text-muted-foreground")}>{label}</span>
+              <span className="text-base font-semibold">{date.getDate()}</span>
+              {isToday && <span className="sr-only">{t.workout.today}</span>}
+              <span className={cn("mt-0.5 size-1.5 rounded-full", completed && (selected ? "bg-white" : "bg-success"))} />
+            </button>
+          );
+        })}
+      </div>
       {selectedSession && (
         <button
           type="button"
           onClick={() => setShowPicker(true)}
-          className="flex w-full items-center justify-between rounded-xl border bg-card px-4 py-3 text-left active:bg-accent/50 transition-colors"
+          className="flex min-h-[66px] w-full items-center gap-2 rounded-2xl border border-primary/25 bg-brand-soft px-3 py-2 text-left"
         >
-          <div>
-            <p className="text-sm font-semibold">{selectedSession.name}</p>
-            <p className="text-xs text-muted-foreground">
-              {dayLabels[selectedSession.dayOfWeek % 7]} &middot;{" "}
-              {t.workout.exerciseCount(selectedSession.exercises.length)}
-            </p>
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-card text-brand">
+            <Dumbbell className="size-6 rotate-90" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-lg leading-tight font-bold [overflow-wrap:anywhere]">{selectedSession.name}</p>
+            <p className="text-xs text-muted-foreground">{subtitle || dayLabels[selectedSession.dayOfWeek]}</p>
           </div>
-          <div className="flex items-center gap-2">
-            {selectedSession.id === todaySession?.id && (
-              <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
-                {t.workout.today}
-              </span>
-            )}
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-          </div>
+          <span className="text-xs font-medium text-brand">{t.workout.exerciseCount(exercises.length)}</span>
+          <ChevronDown className="size-5 shrink-0 text-brand" />
         </button>
       )}
 
-      <section>
-        <h2 className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {t.workout.exercises} ({exercises.length})
-        </h2>
-        <div className="overflow-hidden rounded-xl border bg-card">
-          {exercises.map((se, i) => (
-            <div
-              key={se.id}
-              className={cn(
-                "flex items-center justify-between px-4 py-3",
-                i < exercises.length - 1 && "border-b border-border"
-              )}
-            >
-              <span className="text-sm font-medium">
-                {se.exercise?.name ||
-                  getName(se.exerciseId, t.workout.unknownExercise)}
-              </span>
-              <span className="text-sm text-muted-foreground">
-                {se.targetReps
-                  ? `${se.targetSets}×${se.targetReps}`
-                  : t.workout.setsCount(se.targetSets)}
-              </span>
-            </div>
-          ))}
+      <section className="pt-1">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-base font-semibold">{t.workout.exercises}</h2>
+          <span className="text-xs text-muted-foreground">{t.workout.setsCount(totalSets)}</span>
         </div>
+        <ol className="panel px-3">
+          {exercises.map((se, i) => (
+            <li key={se.id} className="flex items-center gap-2.5 text-sm">
+              <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-muted text-xs font-medium text-muted-foreground">
+                {i + 1}
+              </span>
+              <div className={cn("flex min-w-0 flex-1 items-center justify-between gap-2 py-3", i > 0 && "border-t")}>
+                <span className="[overflow-wrap:anywhere]">
+                  {se.exercise?.name || getName(se.exerciseId, t.workout.unknownExercise)}
+                </span>
+                <span className="max-w-[40%] shrink-0 text-right font-semibold text-brand [overflow-wrap:anywhere]">
+                  {se.targetReps
+                    ? `${se.targetSets} × ${se.targetReps.replace(/(\d)-(\d)/g, "$1–$2")}`
+                    : t.workout.setsCount(se.targetSets)}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <Button
-        className="w-full gap-2 h-12 text-base font-semibold"
+        className="mt-3 h-12 w-full gap-2 rounded-2xl text-base font-semibold shadow-md shadow-action/20"
         disabled={!selectedSession || starting}
         onClick={() => {
           if (!selectedSession || starting) return;
@@ -201,7 +249,7 @@ function WorkoutPlanTab() {
       </Button>
 
       <Dialog open={showPicker} onOpenChange={setShowPicker}>
-        <DialogContent className="max-h-[70vh]">
+        <DialogContent className="max-h-[80dvh]">
           <DialogHeader>
             <DialogTitle>{t.workout.changeDay}</DialogTitle>
           </DialogHeader>
@@ -211,6 +259,7 @@ function WorkoutPlanTab() {
               return (
                 <button
                   key={s.id}
+                  aria-pressed={isSelected}
                   type="button"
                   onClick={() => {
                     setSelectedId(s.id);
@@ -232,14 +281,14 @@ function WorkoutPlanTab() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium">{s.name}</p>
+                    <p className="font-medium [overflow-wrap:anywhere]">{s.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {dayLabels[s.dayOfWeek % 7]} &middot;{" "}
                       {t.workout.exerciseCount(s.exercises.length)}
                     </p>
                   </div>
                   {s.id === todaySession?.id && (
-                    <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
+                    <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-brand">
                       {t.workout.today}
                     </span>
                   )}

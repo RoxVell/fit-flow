@@ -1,14 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Inter } from "next/font/google";
 import { Providers } from "./providers";
 import { localeBootstrapScript } from "@/lib/i18n/locale-cookie";
 import { appHeightBootstrapScript } from "@/lib/pwa/app-height";
 import { ServiceWorkerRegister } from "@/components/shared/service-worker-register";
-import { OfflineBanner } from "@/components/shared/offline-banner";
-import { InstallPrompt } from "@/components/shared/install-prompt";
-import { UpdateToast } from "@/components/shared/update-toast";
 import "./globals.css";
 import BlockOne from "@/components/ui/block-one";
+
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin", "cyrillic"],
+});
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -52,7 +54,7 @@ export default function RootLayout({
       // positioned against the root element's box. A viewport-high <html>
       // made the gradient tile every viewport, leaving a visible seam on
       // any page taller than one screen.
-      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      className={`${inter.variable} ${geistSans.variable} ${geistMono.variable} antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: localeBootstrapScript }} />
@@ -62,9 +64,6 @@ export default function RootLayout({
         <Providers>
           <BlockOne />
           <ServiceWorkerRegister />
-          <OfflineBanner />
-          <UpdateToast />
-          <InstallPrompt />
           {children}
         </Providers>
       </body>

@@ -20,9 +20,9 @@ The default chart period is **1m**.
 1. Read up to **200** finished `workoutLogs` (`useWorkoutLogs(200)`).
 2. Group logs by **calendar week** (Monday start via `getMonday`).
 3. Per week, per exercise: best **e1RM** among completed sets with `weight > 0` and `reps > 0`.
-4. **Baseline** per exercise = best e1RM from the **first week that exercise appears** (`buildPerExerciseBaseline`), not the global first week.
-5. Progress index for an exercise in a week: `(current e1RM / baseline e1RM) × 100`. **100% = first recorded level** for that exercise.
-6. Filter weeks by selected period (`filterWeeksByPeriod`).
+4. Filter weeks by the selected period (`filterWeeksByPeriod`).
+5. Each exercise starts at **100%** in its first recorded week **within the selected period**. The baseline is the best e1RM that week (`buildPerExerciseBaseline`).
+6. Both the chart and its expanded exercise rows use `(current e1RM / baseline e1RM) × 100`.
 
 Sets with `weight === 0` (typical bodyweight logging) are **excluded** from strength progress. Exercises logged only with zero weight never enter the index.
 
@@ -44,8 +44,7 @@ Components: `GeneralTab` → `ProgressChart`, `BodyPartProgressChart`, `RecentPR
 - **Category summary** (header row on each expandable card):
   - **Change** = first vs last point on the chart line for that body part (same as General progress headline). Matches what you read off the graph (e.g. 100% → 102.7% = **+2.7%**).
   - Expanded **per-exercise** rows still show each exercise’s own relative change; averaging those can differ from the line when new exercises join mid-period or some moves were logged only once.
-- Tap a category to expand **per-exercise** rows (same current + relative change). Expanding highlights that line on the chart.
-- Legend under the chart maps colors to body-part labels (`BODY_PART_LABELS`, localized).
+- Tap a category or its legend label to isolate that line and expand the current index and relative change for each exercise. Tap again to restore all lines.
 
 ### Why category change matches the chart
 
@@ -56,13 +55,13 @@ Chart lines and category **change** badges both use **period-indexed** weekly av
 - **Exercise picker** (`ExercisePickerDialog` with `onlyUsed`): only exercises the user has logged at least once; sorted by usage.
 - Chart modes: **e1RM** (line) or **volume** (bar), per session in the period.
 - Period filter: same `1m` … `all` presets.
-- Period change: **absolute** (kg) **·** **relative** (`+10 Kg · +5.6%`) via `PeriodChangeIndicator`.
+- `PeriodChangeIndicator` shows the absolute change in kg and a separate badge with the relative change.
 - Y-axis: focus domain on the active metric (not from zero).
-- **History accordion** below the chart is **not** period-filtered (full exercise history).
+- The history accordion shows the full exercise history. Its values and differences are estimated 1RM even when the chart displays volume.
 
 ## Body tab (`BodyTab`)
 
-Body weight and circumference measurements from `bodyMeasurements` — independent of e1RM progress math.
+The charts use one daily view per date and only show metrics recorded during the selected period. History keeps each original entry and compares weight with the preceding weigh-in.
 
 ## Period change semantics
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Instrument_Serif } from "next/font/google";
+import { PwaNotices } from "@/components/shared/pwa-notices";
 import { LandingShell } from "@/components/landing/landing-shell";
 import { LandingHeader } from "@/components/landing/header";
 import { Hero } from "@/components/landing/hero";
@@ -13,7 +14,7 @@ import { Footer } from "@/components/landing/footer";
 import "@/components/landing/landing.css";
 
 // Editorial italic for the accent words in headings. Loaded only on this
-// route; the app itself stays on Geist.
+// route.
 const instrumentSerif = Instrument_Serif({
   weight: "400",
   style: "italic",
@@ -78,6 +79,7 @@ const jsonLd = {
 export default function LandingPage() {
   return (
     <LandingShell>
+      <PwaNotices />
       <div className={`lp-root relative min-h-dvh ${instrumentSerif.variable}`}>
         <script
           type="application/ld+json"

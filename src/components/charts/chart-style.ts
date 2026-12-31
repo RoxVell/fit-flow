@@ -1,11 +1,12 @@
 export const chartAxisProps = {
-  tick: { fontSize: 10 },
+  tick: { fontSize: 11, fill: "var(--muted-foreground)" },
+  axisLine: false,
+  tickLine: false,
   stroke: "var(--color-muted-foreground)",
 };
 
 export const chartGridProps = {
-  strokeDasharray: "3 3",
-  stroke: "var(--color-muted)",
+  stroke: "var(--border)",
 };
 
 export const chartTooltipProps = {

@@ -23,9 +23,9 @@ export function OfflineBanner() {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] left-1/2 z-40 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 rounded-lg bg-amber-500 px-3 py-2 text-xs font-medium text-white shadow-sm"
+      className="pointer-events-none flex items-center gap-2 rounded-xl bg-brand-soft px-3 py-2 text-xs font-medium text-foreground shadow-sm"
     >
-      <WifiOff className="h-3 w-3 shrink-0" aria-hidden />
+      <WifiOff className="size-4 shrink-0 text-brand" aria-hidden />
       <span>
         {t.pwa.offlineTitle}{" "}
         {pending > 0 ? t.pwa.pendingChanges(pending) : t.pwa.offlineNoPending}

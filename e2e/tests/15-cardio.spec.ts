@@ -1,19 +1,14 @@
 import { test, expect } from "../fixtures/base";
 
-/**
- * `/workout/cardio` was completely untested — no spec ever loaded the
- * route. It is the only screen that writes to the `cardioSessions` store,
- * and it is not linked from anywhere in the UI, so a regression there
- * would be invisible until someone deep-linked into it.
- *
- * CardioForm renders its labels as loose <label> siblings (no `htmlFor`),
- * so the numeric fields have to be addressed positionally. They appear in
- * a fixed DOM order — see src/components/cardio/cardio-form.tsx.
- */
-const FIELD = { distance: 0, minutes: 1, seconds: 2, heartRate: 3 } as const;
+const FIELD = {
+  distance: "Distance (km)",
+  minutes: "Minutes",
+  seconds: "Seconds (0–59)",
+  heartRate: "Avg Heart Rate (bpm)",
+} as const;
 
 function field(page: import("@playwright/test").Page, key: keyof typeof FIELD) {
-  return page.getByRole("spinbutton").nth(FIELD[key]);
+  return page.getByRole("spinbutton", { name: FIELD[key], exact: true });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -36,6 +31,8 @@ test("seconds alone count as a duration", async ({ page }) => {
   // A sub-minute effort has no whole minutes to enter. The button state
   // has to follow the total duration, not the minutes field.
   await field(page, "distance").fill("0.2");
+  await field(page, "seconds").fill("60");
+  await expect(page.getByRole("button", { name: /save cardio/i })).toBeDisabled();
   await field(page, "seconds").fill("45");
 
   await expect(page.getByRole("button", { name: /save cardio/i })).toBeEnabled();
@@ -69,10 +66,11 @@ test("a logged cardio session is saved and shown in history", async ({ page }) =
 
   // Re-open the page: the session is read back out of IndexedDB.
   await page.goto("/workout/cardio");
-  const historyRow = page.locator("div.rounded-xl.border.bg-card").filter({
+  const historyRow = page.getByRole("article").filter({
     hasText: /^Run/,
   });
   await expect(historyRow).toBeVisible({ timeout: 10_000 });
+  await expect(historyRow.locator("time")).toBeVisible();
   await expect(historyRow).toContainText("5 km");
   await expect(historyRow).toContainText("25m");
   await expect(historyRow).toContainText("148 bpm");

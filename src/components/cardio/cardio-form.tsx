@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createCardioSession } from "@/lib/repositories/cardio";
 import { calculatePace, formatPace } from "@/lib/utils/calculations";
 import type { CardioType } from "@/lib/db/types";
+import { useLocale } from "@/lib/i18n/locale-context";
 import { useT } from "@/lib/i18n/use-t";
 
 export function CardioForm({ onSuccess }: { onSuccess?: () => void }) {
@@ -25,13 +26,15 @@ export function CardioForm({ onSuccess }: { onSuccess?: () => void }) {
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const t = useT();
+  const locale = useLocale();
 
   const durationSeconds = Number(minutes) * 60 + Number(seconds);
   const distKm = Number(distance);
   const avgHeartRate = heartRate === "" ? undefined : Number(heartRate);
   const pace = calculatePace(durationSeconds / 60, distKm);
   const canSave = Number.isFinite(distKm) && distKm > 0
-    && Number.isFinite(durationSeconds) && durationSeconds > 0 && Number(minutes) >= 0 && Number(seconds) >= 0
+    && Number.isFinite(durationSeconds) && durationSeconds > 0 && Number.isInteger(Number(minutes)) && Number(minutes) >= 0
+    && Number.isInteger(Number(seconds)) && Number(seconds) >= 0 && Number(seconds) < 60
     && (avgHeartRate === undefined || (Number.isSafeInteger(avgHeartRate) && avgHeartRate >= 0 && avgHeartRate <= 2147483647));
 
   const handleSubmit = async () => {
@@ -59,10 +62,10 @@ export function CardioForm({ onSuccess }: { onSuccess?: () => void }) {
       <CardHeader>
         <CardTitle className="text-lg">{t.cardio.logCardio}</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3">
         <Select value={type} onValueChange={(v) => setType(v as CardioType)}>
-          <SelectTrigger>
-            <SelectValue />
+          <SelectTrigger aria-label={t.cardio.activity}>
+            <SelectValue>{t.cardio.types[type]}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="run">{t.cardio.types.run}</SelectItem>
@@ -76,6 +79,7 @@ export function CardioForm({ onSuccess }: { onSuccess?: () => void }) {
           <label htmlFor="cardio-distanceKm" className="text-xs text-muted-foreground">{t.cardio.distanceKm}</label>
           <Input
             id="cardio-distanceKm"
+            inputMode="decimal"
             min="0"
             type="number"
             step="0.1"
@@ -101,6 +105,7 @@ export function CardioForm({ onSuccess }: { onSuccess?: () => void }) {
             <label htmlFor="cardio-seconds" className="text-xs text-muted-foreground">{t.cardio.seconds}</label>
             <Input
               id="cardio-seconds"
+              max="59"
               min="0"
               type="number"
               value={seconds}
@@ -113,7 +118,7 @@ export function CardioForm({ onSuccess }: { onSuccess?: () => void }) {
         {pace > 0 && (
           <div className="rounded-lg bg-muted p-3 text-center">
             <p className="text-xs text-muted-foreground">{t.cardio.pace}</p>
-            <p className="text-xl font-bold text-primary">{formatPace(pace)}</p>
+            <p className="text-xl font-bold text-brand">{formatPace(pace, locale)}</p>
           </div>
         )}
 

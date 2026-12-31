@@ -3,17 +3,19 @@ export function calculatePace(durationMinutes: number, distanceKm: number): numb
   return Math.round((durationMinutes / distanceKm) * 100) / 100;
 }
 
-export function formatPace(minPerKm: number): string {
+export function formatPace(minPerKm: number, locale: "en" | "ru" = "en"): string {
   if (minPerKm === 0) return "--";
   const roundedSeconds = Math.round(minPerKm * 60);
   const min = Math.floor(roundedSeconds / 60);
   const sec = roundedSeconds % 60;
-  return `${min}:${sec.toString().padStart(2, "0")} /km`;
+  return `${min}:${sec.toString().padStart(2, "0")} ${locale === "ru" ? "мин/км" : "/km"}`;
 }
 
-export function formatDuration(minutes: number): string {
+export function formatDuration(minutes: number, locale: "en" | "ru" = "en"): string {
+  if (minutes < 1) return locale === "ru" ? "< 1 мин" : "< 1 min";
   const h = Math.floor(minutes / 60);
   const m = Math.floor(minutes % 60);
+  if (locale === "ru") return h > 0 ? `${h} ч ${m} мин` : `${m} мин`;
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m`;
 }

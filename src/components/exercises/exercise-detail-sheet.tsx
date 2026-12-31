@@ -18,14 +18,15 @@ import { pickLocalized, pickLocalizedList } from "@/lib/exercises/locale";
 import {
   BODY_PART_LABELS,
   LATERALITY_LABELS,
+  MUSCLE_LABELS,
   labelFor,
 } from "@/lib/exercises/labels";
 import {
-  formatMuscleName,
   toHighlighterData,
   topMuscles,
 } from "@/lib/exercises/muscle-map";
 import { exerciseUi } from "@/lib/exercises/ui";
+import { useT } from "@/lib/i18n/use-t";
 import { useLocale } from "@/lib/i18n/locale-context";
 
 interface ExerciseDetailSheetProps {
@@ -40,6 +41,7 @@ export function ExerciseDetailSheet({
   onOpenChange,
 }: ExerciseDetailSheetProps) {
   const locale = useLocale();
+  const t = useT();
   const ui = exerciseUi[locale];
   const { detail, manifestItem, loading, error } = useExerciseDetail(
     open ? exerciseId : null
@@ -55,7 +57,7 @@ export function ExerciseDetailSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="fixed inset-0 top-0 left-0 flex h-[100dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:max-w-none"
+        className="top-0 flex h-dvh max-h-dvh w-full max-w-lg translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0"
       >
         <DialogHeader className="flex shrink-0 flex-row items-center gap-2 border-b px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
           <DialogTitle className="min-w-0 flex-1 text-left text-lg leading-snug">
@@ -63,11 +65,11 @@ export function ExerciseDetailSheet({
           </DialogTitle>
           <DialogClose
             render={
-              <Button variant="ghost" size="icon-sm" className="shrink-0" />
+              <Button variant="ghost" size="icon" className="shrink-0" />
             }
           >
             <XIcon />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t.common.close}</span>
           </DialogClose>
         </DialogHeader>
 
@@ -79,23 +81,23 @@ export function ExerciseDetailSheet({
 
         {error && (
           <p className="flex flex-1 items-center justify-center px-4 text-center text-sm text-muted-foreground">
-            {error.message}
+            {ui.unavailable}
           </p>
         )}
 
         {detail && !loading && (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <div className="shrink-0 space-y-3 px-4 pt-3">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="space-y-3 px-4 pt-3">
               <ExerciseVideo
                 videoDarkUrl={detail.videoDarkUrl}
                 videoLightUrl={detail.videoLightUrl}
-                poster={detail.thumbnail1Uri ?? detail.imageUri}
+                poster={detail.imageUri ?? detail.thumbnail1Uri ?? manifestItem?.thumbnailUri}
                 alt={name}
               />
 
               <div className="flex flex-wrap gap-1.5">
-                <Badge>{labelFor(BODY_PART_LABELS, detail.bodyPart, locale)}</Badge>
-                <Badge variant="outline">
+                <Badge className="h-7 rounded-lg bg-action">{labelFor(BODY_PART_LABELS, detail.bodyPart, locale)}</Badge>
+                <Badge variant="secondary" className="h-7 rounded-lg bg-muted text-foreground">
                   {labelFor(LATERALITY_LABELS, detail.laterality, locale)}
                 </Badge>
               </div>
@@ -103,27 +105,27 @@ export function ExerciseDetailSheet({
 
             <Tabs
               defaultValue="overview"
-              className="mt-3 flex min-h-0 flex-1 flex-col px-4"
+              className="mt-2 px-4"
             >
-              <TabsList className="grid h-auto w-full grid-cols-5 gap-0.5 p-1">
-                <TabsTrigger value="overview" className="px-1 text-[10px] sm:text-[11px]">
-                  {ui.overview}
-                </TabsTrigger>
-                <TabsTrigger value="instructions" className="px-1 text-[10px] sm:text-[11px]">
-                  {ui.instructions}
-                </TabsTrigger>
-                <TabsTrigger value="tips" className="px-1 text-[10px] sm:text-[11px]">
-                  {ui.tips}
-                </TabsTrigger>
-                <TabsTrigger value="mistakes" className="px-1 text-[10px] sm:text-[11px]">
-                  {ui.commonMistakes}
-                </TabsTrigger>
-                <TabsTrigger value="muscles" className="px-1 text-[10px] sm:text-[11px]">
-                  {ui.muscles}
-                </TabsTrigger>
+              <TabsList className="sticky top-0 z-10 grid w-full grid-cols-[auto_auto_auto_auto_auto] justify-stretch gap-0.5 p-1 group-data-horizontal/tabs:h-9">
+                {[
+                  ["overview", ui.overview],
+                  ["instructions", ui.instructions],
+                  ["tips", ui.tips],
+                  ["mistakes", ui.commonMistakes],
+                  ["muscles", ui.muscles],
+                ].map(([value, label]) => (
+                  <TabsTrigger
+                    key={value}
+                    value={value}
+                    className="px-0.5 text-xs text-muted-foreground data-active:bg-card data-active:text-brand max-[380px]:text-[11px] max-[340px]:text-[10px] dark:data-active:text-brand"
+                  >
+                    {label}
+                  </TabsTrigger>
+                ))}
               </TabsList>
 
-              <div className="min-h-0 flex-1 overflow-y-auto pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3">
+              <div className="pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3">
                 <TabsContent value="overview" className="mt-0">
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     {pickLocalized(detail.description, locale)}
@@ -131,7 +133,7 @@ export function ExerciseDetailSheet({
                 </TabsContent>
 
                 <TabsContent value="instructions" className="mt-0">
-                  <ol className="list-decimal space-y-2 pl-4 text-sm text-muted-foreground">
+                  <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground marker:font-semibold marker:text-brand">
                     {pickLocalizedList(detail.instructions, locale).map((step, i) => (
                       <li key={i}>{step}</li>
                     ))}
@@ -139,7 +141,7 @@ export function ExerciseDetailSheet({
                 </TabsContent>
 
                 <TabsContent value="tips" className="mt-0">
-                  <ul className="list-disc space-y-2 pl-4 text-sm text-muted-foreground">
+                  <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground marker:text-brand">
                     {pickLocalizedList(detail.tips, locale).map((tip, i) => (
                       <li key={i}>{tip}</li>
                     ))}
@@ -147,7 +149,7 @@ export function ExerciseDetailSheet({
                 </TabsContent>
 
                 <TabsContent value="mistakes" className="mt-0">
-                  <ul className="list-disc space-y-2 pl-4 text-sm text-muted-foreground">
+                  <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground marker:text-brand">
                     {pickLocalizedList(detail.commonMistakes, locale).map(
                       (mistake, i) => (
                         <li key={i}>{mistake}</li>
@@ -168,18 +170,19 @@ export function ExerciseDetailSheet({
                             muscles: [m.slug],
                             frequency: m.intensity,
                           })
-                        ) as never}
-                        bodyColor="var(--color-muted)"
+                        )}
+                        bodyColor="var(--border)"
                         highlightedColors={["#fde68a", "#fb923c", "#f97316", "#ea580c"]}
                         svgStyle={{ width: "110px", height: "auto" }}
                       />
                     ))}
                   </div>
                   <div className="space-y-2">
+                    <h3 className="text-sm font-medium">{ui.relativeLoad}</h3>
                     {topMuscles(detail.exerciseMuscles).map((muscle) => (
                       <div key={muscle.name} className="space-y-1">
                         <div className="flex justify-between text-xs">
-                          <span>{formatMuscleName(muscle.name)}</span>
+                          <span>{labelFor(MUSCLE_LABELS, muscle.name, locale)}</span>
                           <span className="text-muted-foreground">
                             {muscle.percent}%
                           </span>

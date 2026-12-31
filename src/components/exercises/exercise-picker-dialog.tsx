@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { ExercisePickerRow } from "@/components/exercises/exercise-picker-row";
 import {
   Dialog,
@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { ExerciseSearch } from "./exercise-search";
 import { pickLocalized } from "@/lib/exercises/locale";
 import { BODY_PART_LABELS, labelFor } from "@/lib/exercises/labels";
 import { exerciseUi } from "@/lib/exercises/ui";
@@ -82,15 +82,20 @@ function ExercisePickerDialogContent({
   const groups = useMemo(() => {
     if (onlyUsed || search.trim()) return [{ label: null, items }];
     const preferred = new Set(preferredIds);
+    const sourcePart = exercises?.find((item) => item.id === replacementSourceId)?.bodyPart;
+    // Keep previous replacements in recency order. Rank matching muscles first
+    // inside the remaining groups without disturbing usage or alphabetical ties.
+    const byBodyPart = (a: typeof items[number], b: typeof items[number]) =>
+      Number(b.bodyPart === sourcePart) - Number(a.bodyPart === sourcePart);
     const preferredItems = items.filter((item) => preferred.has(item.id));
     const recentItems = items.filter((item) => !preferred.has(item.id) && (usageCounts?.get(item.id) ?? 0) > 0);
     const otherItems = items.filter((item) => !preferred.has(item.id) && (usageCounts?.get(item.id) ?? 0) === 0);
     return [
       { label: ui.previousReplacements, items: preferredItems },
-      { label: ui.recentExercises, items: recentItems },
-      { label: preferredItems.length || recentItems.length ? ui.allExercises : null, items: otherItems },
+      { label: ui.recentExercises, items: recentItems.sort(byBodyPart) },
+      { label: preferredItems.length || recentItems.length ? ui.allExercises : null, items: otherItems.sort(byBodyPart) },
     ].filter((group) => group.items.length > 0);
-  }, [items, onlyUsed, search, preferredIds, usageCounts, ui]);
+  }, [items, onlyUsed, search, preferredIds, usageCounts, ui, exercises, replacementSourceId]);
 
   const handleSelect = (exerciseId: string) => {
     onSelect(exerciseId);
@@ -129,20 +134,15 @@ function ExercisePickerDialogContent({
           return listRef.current ?? false;
         }}
       >
-        <DialogHeader className="shrink-0 px-4 pt-4 pb-2">
+        <DialogHeader className="shrink-0 pl-4 pr-11 pt-4 pb-2">
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
 
         <div className="shrink-0 px-4 pb-3">
-          <div className="relative">
-            <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder={ui.searchPlaceholder}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
-          </div>
+          <ExerciseSearch value={search} onChange={(query) => {
+            setSearch(query);
+            listRef.current?.scrollTo(0, 0);
+          }} />
         </div>
 
         <div

@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
-import { Trash2 } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { LoggedSet } from "@/lib/db/types";
 import { useT } from "@/lib/i18n/use-t";
+import { useFormat } from "@/lib/i18n/use-format";
 import {
   formatDecimalForInput,
   isPartialDecimalInput,
@@ -30,6 +31,7 @@ interface SetRowProps {
 
 export function SetRow({ set, setNumber, exerciseName, previousSet, onUpdate, onRemove, onComplete }: SetRowProps) {
   const t = useT();
+  const { formatNumber } = useFormat();
 
   const hasPrefilled = useRef(false);
   const [weightDraft, setWeightDraft] = useState<string | null>(null);
@@ -62,22 +64,22 @@ export function SetRow({ set, setNumber, exerciseName, previousSet, onUpdate, on
         onDragEnd={(_, info) => {
           if (info.offset.x < -50) onRemove();
         }}
-        className="flex w-[calc(100%+72px)]"
+        className="relative w-full touch-pan-y"
       >
-        <div className="flex items-center gap-1 border-t border-border/50 p-2 transition-colors w-[calc(100%-72px)] shrink-0">
-          <span className="w-5 shrink-0 text-center text-sm font-medium text-muted-foreground/50">
+        <div className="set-columns w-full border-t border-border/70 py-1 text-sm tabular-nums">
+          <span className="text-center font-medium text-muted-foreground">
             {setNumber}
           </span>
 
           {previousSet ? (
-            <span className="ml-3 text-sm text-foreground tabular-nums w-20 shrink-0 text-right text-muted-foreground/80">
-              {previousSet.weight}×{previousSet.reps}
+            <span className="text-center text-muted-foreground [overflow-wrap:anywhere]">
+              {formatNumber(previousSet.weight)}×{previousSet.reps}
             </span>
           ) : (
-            <span className="ml-3 text-sm text-muted-foreground/50 w-20 shrink-0 text-right">{t.common.emDash}</span>
+            <span className="text-center text-muted-foreground">{t.common.emDash}</span>
           )}
 
-          <div className="flex-1" />
+          <div aria-hidden />
 
           <Input
             type="text"
@@ -116,11 +118,11 @@ export function SetRow({ set, setNumber, exerciseName, previousSet, onUpdate, on
                 onUpdate({ weight: parseLocalizedDecimal(value) });
               }
             }}
-            className="h-8 w-14 shrink-0 text-center text-sm tabular-nums px-1"
+            className="h-8 px-0.5 text-center text-[16px] tabular-nums"
             placeholder="0"
           />
 
-          <span className="text-muted-foreground/40 text-xs shrink-0">×</span>
+          <span className="text-center text-xs text-muted-foreground">×</span>
 
           <Input
             type="number"
@@ -137,7 +139,7 @@ export function SetRow({ set, setNumber, exerciseName, previousSet, onUpdate, on
               hasPrefilled.current = true;
               onUpdate({ reps: Math.max(0, parseInt(e.target.value, 10) || 0) });
             }}
-            className="h-8 w-10 shrink-0 text-center text-sm tabular-nums px-1"
+            className="h-8 px-0.5 text-center text-[16px] tabular-nums"
             placeholder="0"
           />
 
@@ -147,22 +149,19 @@ export function SetRow({ set, setNumber, exerciseName, previousSet, onUpdate, on
             disabled={!canToggleComplete}
             aria-label={t.workout.completeSet(exerciseName, setNumber)}
             aria-pressed={set.completed}
-            className={cn(
-              "ml-[15px] flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors",
-              set.completed
-                ? "border-green-500 bg-green-500/15 text-green-500"
-                : "border-muted-foreground/20 text-muted-foreground/30",
-              canToggleComplete && !set.completed && "hover:border-green-500/50 hover:text-green-500/50"
-            )}
+            className="grid size-10 place-items-center justify-self-end rounded-full disabled:opacity-60"
           >
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3">
-              <path d="M5 13l4 4L19 7" />
-            </svg>
+            <span className={cn(
+              "grid size-7 place-items-center rounded-full border transition-colors",
+              set.completed ? "border-success/70 bg-success-soft text-success" : "border-muted-foreground"
+            )}>
+              {set.completed && <Check className="size-3.5" strokeWidth={3} />}
+            </span>
           </button>
         </div>
 
-        <div className="w-[72px] shrink-0 flex items-center justify-center bg-destructive">
-          <Trash2 className="h-5 w-5 text-destructive-foreground" />
+        <div aria-hidden className="absolute inset-y-0 left-[calc(100%+1px)] flex w-[72px] items-center justify-center bg-red-700">
+          <Trash2 className="h-5 w-5 text-white" />
         </div>
       </m.div>
     </div>

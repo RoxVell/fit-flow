@@ -15,6 +15,10 @@ import {
 export function useFormat() {
   const locale = useLocale();
 
+  const numberFormat = useMemo(() => new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 2,
+  }), [locale]);
+
   const dayLabels = useMemo(() => getDayLabels(locale), [locale]);
   const dayOptions = useMemo(() => getDayOptions(locale), [locale]);
 
@@ -37,6 +41,7 @@ export function useFormat() {
 
   return {
     locale,
+    formatNumber: numberFormat.format,
     dayLabels,
     dayOptions,
     formatShortDate: formatShortDateFn,

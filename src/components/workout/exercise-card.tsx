@@ -11,6 +11,7 @@ import {
   EllipsisVertical,
   StickyNote,
   Check,
+  ChartNoAxesCombined,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -91,7 +92,7 @@ export function ExerciseCard({
     <>
       <div className="relative overflow-hidden rounded-2xl border bg-card">
         {isActive && (
-          <div className="absolute left-0 top-1 bottom-1 w-[2px] rounded-full bg-primary/80 shadow-[0_0_12px_2px] shadow-primary/25" />
+          <div className="pointer-events-none absolute inset-y-4 left-0 z-10 w-0.5 rounded-full bg-primary" />
         )}
         <m.div
           drag="x"
@@ -101,20 +102,20 @@ export function ExerciseCard({
           onDragEnd={(_, info) => {
             if (info.offset.x < -50) onRemove();
           }}
-          className="flex w-[calc(100%+72px)]"
+          className="relative w-full touch-pan-y"
         >
-          <div className="w-[calc(100%-72px)] shrink-0 bg-card p-2.5 space-y-2">
-            <div className="flex items-center justify-between gap-2 pl-2">
+          <div className="w-full space-y-2 p-2.5">
+            <div className="flex items-center justify-between gap-1">
               <div className="flex min-w-0 flex-1 items-start gap-1">
-                <span className="mt-0.5 w-5 shrink-0 text-center text-sm font-medium tabular-nums text-muted-foreground">
+                <span className="w-8 shrink-0 text-center text-sm font-medium tabular-nums text-muted-foreground">
                   {index}.
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                     <button
                       type="button"
                       onClick={onHistoryRequest}
-                      className="truncate text-left text-sm font-medium underline decoration-dotted underline-offset-4 hover:text-primary transition-colors"
+                      className="min-w-[45%] flex-1 text-left text-sm font-medium underline decoration-dashed underline-offset-4 transition-colors [overflow-wrap:anywhere] hover:text-brand"
                     >
                       {exerciseName}
                     </button>
@@ -128,7 +129,7 @@ export function ExerciseCard({
                     )}
                   </div>
                   {noteText ? (
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    <p className="mt-1 whitespace-pre-wrap text-xs [overflow-wrap:anywhere] text-muted-foreground">
                       {noteText}
                     </p>
                   ) : null}
@@ -138,7 +139,7 @@ export function ExerciseCard({
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     aria-label={t.workout.exerciseMenu}
-                    className="rounded-lg p-1.5 text-muted-foreground/50 hover:bg-muted transition-colors"
+                    className="rounded-lg p-2 text-muted-foreground hover:bg-muted transition-colors"
                     onPointerDown={(event) => event.stopPropagation()}
                   >
                     <EllipsisVertical className="h-4 w-4" />
@@ -156,7 +157,7 @@ export function ExerciseCard({
                     <DropdownMenuItem
                       onClick={() => onUpdateExercise({ excludeFromStats: !excluded })}
                     >
-                      {excluded ? <Check /> : <span className="size-4" />}
+                      {excluded ? <Check /> : <ChartNoAxesCombined />}
                       {t.workout.excludeFromStats}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -168,8 +169,10 @@ export function ExerciseCard({
                 </DropdownMenu>
                 <button
                   type="button"
+                  aria-expanded={!collapsed}
+                  aria-label={collapsed ? t.workout.expandExercise : t.workout.collapseExercise}
                   onClick={() => setCollapsed(!collapsed)}
-                  className="rounded-lg p-1.5 text-muted-foreground/50 hover:bg-muted transition-colors"
+                  className="rounded-lg p-2 text-muted-foreground hover:bg-muted transition-colors"
                 >
                   {collapsed ? (
                     <ChevronDown className="h-4 w-4" />
@@ -182,14 +185,13 @@ export function ExerciseCard({
 
             {!collapsed && (
               <div>
-                <div className="flex items-center gap-1 px-2 pt-1.5 pb-0.5 text-sm text-muted-foreground/50 font-medium">
-                  <span className="w-5 shrink-0 text-center">{t.workout.set}</span>
-                  <span className="ml-3 w-20 shrink-0 text-right">{t.workout.previous}</span>
-                  <span className="flex-1" />
-                  <span className="w-14 shrink-0 text-center">{t.workout.kg}</span>
-                  <span className="w-3 shrink-0 text-center" />
-                  <span className="w-10 shrink-0 text-center">{t.workout.reps}</span>
-                  <span className="w-7 shrink-0 ml-[15px]" />
+                <div className="set-columns pt-1.5 pb-0.5 text-center text-sm font-medium text-muted-foreground">
+                  <span>{t.workout.set}</span>
+                  <span>{t.workout.previous}</span>
+                  <span aria-hidden />
+                  <span>{t.workout.kg}</span>
+                  <span aria-hidden />
+                  <span>{t.workout.reps}</span>
                 </div>
                 <AnimatePresence mode="popLayout">
                   {exercise.sets.map((set, idx) => (
@@ -216,7 +218,7 @@ export function ExerciseCard({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="w-full gap-1 text-xs h-9 rounded-xl border-t border-border/80 hover:bg-accent/50 text-muted-foreground/60 hover:text-foreground"
+                  className="w-full gap-1 text-xs h-9 rounded-xl border border-border hover:bg-accent/50 text-foreground"
                   onClick={onAddSet}
                 >
                   <Plus className="h-3.5 w-3.5" /> {t.workout.addSet}
@@ -225,8 +227,8 @@ export function ExerciseCard({
             )}
           </div>
 
-          <div className="w-[72px] shrink-0 flex items-center justify-center bg-destructive">
-            <Trash2 className="h-5 w-5 text-destructive-foreground" />
+          <div aria-hidden className="absolute inset-y-0 left-[calc(100%+1px)] flex w-[72px] items-center justify-center bg-red-700">
+            <Trash2 className="h-5 w-5 text-white" />
           </div>
         </m.div>
       </div>

@@ -21,28 +21,25 @@ export function buildDailyBodyViews(
   return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function getWeightTrendFromDailyViews(
-  views: DailyBodyView[]
-): { currentWeight: number | null; weightTrend: "up" | "down" | "stable" } {
-  const withWeight = views.filter((view) => hasBodyMetricValue(view.weight));
-
-  if (withWeight.length === 0) {
-    return { currentWeight: null, weightTrend: "stable" };
+/** History shows each original entry, including several measurements on one day. */
+export function buildMeasurementHistory(snapshots: BodyMeasurementEntity[]) {
+  const sorted = snapshots.slice().sort((a, b) =>
+    compareByDate(a.date, b.date) || compareByDate(a.updatedAt, b.updatedAt)
+  );
+  const history = [];
+  let previous: number | undefined;
+  for (const entry of sorted) {
+    // Skip entries without weight when comparing successive weigh-ins.
+    const delta = entry.weight != null && previous != null
+      ? Math.round((entry.weight - previous) * 100) / 100
+      : null;
+    if (entry.weight != null) previous = entry.weight;
+    history.push({ entry, delta });
   }
+  return history.reverse();
+}
 
-  const currentWeight = withWeight[withWeight.length - 1]!.weight!;
-
-  if (withWeight.length < 2) {
-    return { currentWeight, weightTrend: "stable" };
-  }
-
-  const prevWeight = withWeight[withWeight.length - 2]!.weight!;
-  const weightTrend =
-    currentWeight > prevWeight
-      ? "up"
-      : currentWeight < prevWeight
-        ? "down"
-        : "stable";
-
-  return { currentWeight, weightTrend };
+/** Oldest to newest for the dashboard sparkline, with the current weight last. */
+export function getRecentWeights(views: DailyBodyView[]): number[] {
+  return views.map((view) => view.weight).filter(hasBodyMetricValue).slice(-12);
 }

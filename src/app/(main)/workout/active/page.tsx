@@ -14,6 +14,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { useActiveWorkout } from "@/lib/hooks/use-active-workout";
 import { useExerciseLookup } from "@/lib/hooks/use-exercise-lookup";
+import { useFormat } from "@/lib/i18n/use-format";
+import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useT } from "@/lib/i18n/use-t";
 import { ExerciseCard } from "@/components/workout/exercise-card";
 import { ExercisePickerDialog } from "@/components/exercises/exercise-picker-dialog";
@@ -21,7 +24,7 @@ import { RestTimer } from "@/components/workout/rest-timer";
 import { TriumphScreen } from "@/components/workout/triumph-screen";
 import { ExerciseHistorySheet } from "@/components/workout/exercise-history-sheet";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { formatDuration, formatElapsedClock } from "@/lib/utils/calculations";
+import { formatElapsedClock } from "@/lib/utils/calculations";
 import { replaceExerciseInProgram } from "@/lib/repositories/programs";
 
 function CenteredMessage({ children }: { children: ReactNode }) {
@@ -54,12 +57,11 @@ function ActiveWorkoutContent() {
     showConfirmFinish,
     setShowConfirmFinish,
     abandonWorkout,
-    showTriumph,
+    finishedLog,
     isAbandoning,
     newRecords,
     previousRecords,
     programId,
-    triumphData,
     handleCloseTriumph,
     toggleSetCompleted,
     addExercise,
@@ -100,18 +102,13 @@ function ActiveWorkoutContent() {
     return <CenteredMessage>{t.workout.starting}</CenteredMessage>;
   }
 
-  if (showTriumph) {
+  if (finishedLog) {
     return (
       <AnimatePresence>
         <TriumphScreen
           records={newRecords}
           previousRecords={previousRecords}
-          volume={triumphData?.volume ?? 0}
-          duration={
-            triumphData
-              ? formatDuration(triumphData.minutes)
-              : formatDuration(minutes)
-          }
+          log={finishedLog}
           onClose={handleCloseTriumph}
         />
       </AnimatePresence>
@@ -137,7 +134,7 @@ function ActiveWorkoutContent() {
         handleFinish={handleFinish}
       />
 
-      <div className="pt-[calc(env(safe-area-inset-top)+4rem)] pb-20 px-4">
+      <div className="px-4 pt-3 pb-5">
         {replacementError && !programReplacement && (
           <p role="alert" className="mb-3 text-sm text-destructive">{t.workout.replacementFailed}</p>
         )}
@@ -304,52 +301,38 @@ function WorkoutToolbar({
   handleFinish,
 }: WorkoutToolbarProps) {
   const t = useT();
+  const { formatNumber } = useFormat();
+  const Playback = isPaused ? Play : Pause;
   return (
-    <div className="fixed top-0 left-1/2 -translate-x-1/2 z-40 w-full max-w-lg bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b px-4 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Timer className="h-4 w-4 text-muted-foreground" />
-          <span className="text-lg font-bold tabular-nums">
-            {formatElapsedClock(minutes, seconds)}
-          </span>
-          <button
-            onClick={togglePause}
-            aria-label={isPaused ? t.workout.resumeTimer : t.workout.pauseTimer}
-            className="rounded-full p-1 text-muted-foreground hover:bg-muted"
-          >
-            {isPaused ? (
-              <Play className="h-4 w-4" />
-            ) : (
-              <Pause className="h-4 w-4" />
-            )}
-          </button>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
-            <span className="tabular-nums text-foreground">
-              {completedSetsCount}
-            </span>
-            <span className="text-muted-foreground/60">/</span>
-            <span className="tabular-nums text-foreground">
-              {totalSetsCount}
-            </span>
-            <span className="text-muted-foreground/60">·</span>
-            <span className="tabular-nums">{totalVolume.toLocaleString()}</span>
-            <span>{t.dashboard.kg}</span>
-          </div>
-          <Button
-            variant="default"
-            size="sm"
-            className="gap-1"
-            onClick={handleFinish}
-          >
-            <StopCircle className="h-4 w-4" />
-            {t.workout.finish}
-          </Button>
-        </div>
+    <header className="sticky top-0 z-40 flex min-h-13 items-center justify-between gap-1 border-b bg-card/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur max-[400px]:px-2">
+      <button
+        type="button"
+        onClick={togglePause}
+        aria-label={isPaused ? t.workout.resumeTimer : t.workout.pauseTimer}
+        className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg"
+      >
+        <Timer className="size-4 text-muted-foreground max-[400px]:hidden" />
+        <span className="text-lg font-bold tabular-nums max-[380px]:text-base">
+          {formatElapsedClock(minutes, seconds)}
+        </span>
+        <span className={cn("flex items-center gap-1 text-muted-foreground", isPaused && "rounded-full bg-brand-soft px-1.5 py-1 text-[11px] font-semibold text-brand")}>
+          <Playback className="size-3.5" fill={isPaused ? "currentColor" : "none"} />
+          {isPaused && t.workout.paused}
+        </span>
+      </button>
+      <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-1.5 text-sm text-muted-foreground tabular-nums max-[414px]:text-xs">
+        <span className="flex items-center gap-1 whitespace-nowrap">
+          <CheckCircle2 className="size-3.5 text-success max-[380px]:hidden" />
+          {completedSetsCount} / {totalSetsCount}
+        </span>
+        <span className="max-[414px]:hidden">·</span>
+        <span className="whitespace-nowrap">{formatNumber(totalVolume)} {t.dashboard.kg}</span>
       </div>
-    </div>
+      <Button size="sm" className="relative gap-1 after:absolute after:-inset-y-1.5 after:inset-x-0 max-[380px]:px-2 max-[380px]:text-xs" onClick={handleFinish}>
+        <StopCircle className="size-4 max-[400px]:hidden" />
+        {t.workout.finish}
+      </Button>
+    </header>
   );
 }
 
@@ -370,39 +353,33 @@ function FinishWorkoutDialog({
 }) {
   const t = useT();
   if (!open) return null;
+  const hasSets = completedSetsCount > 0;
+  const resume = () => onOpenChange(false);
   return (
-    <ConfirmDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={
-        completedSetsCount === 0
-          ? t.workout.noCompletedSets
-          : t.workout.incompleteSets
-      }
-      description={
-        completedSetsCount === 0
-          ? t.workout.noCompletedSetsDesc
-          : t.workout.incompleteSetsDesc(completedSetsCount, totalSetsCount)
-      }
-      confirmLabel={t.workout.discard}
-      cancelLabel={t.workout.cancel}
-      destructive
-      onConfirm={onDiscard}
-      extraButtons={
-        completedSetsCount > 0 ? (
-          <Button onClick={confirmFinish}>{t.workout.finishAnyway}</Button>
-        ) : undefined
-      }
-    >
-      <div className="w-full bg-muted rounded-full h-1.5">
-        <div
-          className="bg-primary h-1.5 rounded-full transition-all"
-          style={{
-            width: `${totalSetsCount > 0 ? (completedSetsCount / totalSetsCount) * 100 : 0}%`,
-          }}
-        />
-      </div>
-    </ConfirmDialog>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{hasSets ? t.workout.incompleteSets : t.workout.noCompletedSets}</DialogTitle>
+          <DialogDescription>
+            {hasSets ? t.workout.incompleteSetsDesc(completedSetsCount, totalSetsCount) : t.workout.noCompletedSetsDesc}
+          </DialogDescription>
+        </DialogHeader>
+        {hasSets && (
+          <div className="h-1.5 rounded-full bg-muted">
+            <div className="h-full rounded-full bg-primary" style={{ width: `${completedSetsCount / totalSetsCount * 100}%` }} />
+          </div>
+        )}
+        <DialogFooter className="grid gap-2 sm:grid sm:justify-stretch">
+          {hasSets && <Button className="h-10" onClick={confirmFinish}>{t.workout.finishAnyway}</Button>}
+          <Button className="h-10" variant={hasSets ? "outline" : "default"} onClick={resume}>
+            {t.workout.continueWorkout}
+          </Button>
+          <Button variant={hasSets ? "ghost" : "outline"} className={hasSets ? "text-destructive" : "h-10"} onClick={onDiscard}>
+            {t.workout.discard}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

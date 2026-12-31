@@ -1,4 +1,5 @@
 import { test, expect } from "../fixtures/base";
+import { swipeLeft } from "../fixtures/gestures";
 import { programCard } from "../fixtures/programs";
 
 /**
@@ -42,22 +43,23 @@ test("user can create a program, activate it and train from it", async ({ page }
 
   // Adding a session opens the session editor dialog straight away.
   const sessionDialog = page.getByRole("dialog");
-  await expect(sessionDialog.getByText(/edit session/i)).toBeVisible();
+  await expect(sessionDialog.getByText(/new session/i)).toBeVisible();
 
   const sessionName = page.getByPlaceholder(/session name/i);
   await sessionName.fill("Full Body A");
 
-  await page.getByRole("button", { name: /^Add$/i }).click();
+  await page.getByRole("button", { name: /^Add Exercise$/i }).click();
   await pickExercise(page, "Anderson Squat");
   await page.getByRole("button", { name: /^Add$/i }).click();
   await pickExercise(page, "Jefferson Curl");
 
   // Close the session editor and inspect the updated draft.
-  await page.keyboard.press("Escape");
+  await sessionDialog.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
 
   // The form now lists the session with its exercise count.
   await expect(page.getByText("Full Body A")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(PROGRAM_NAME);
   await expect(page.getByText(/^2 exercises$/i)).toBeVisible();
 
   // Save returns to the library with the new program listed.
@@ -145,4 +147,55 @@ test("user can delete a program from the library", async ({ page }) => {
   await expect(page.getByText(/^Upper \/ Lower$/)).toHaveCount(0);
   // The seeded PPL program is untouched.
   await expect(page.getByText(/^PPL$/).first()).toBeVisible();
+});
+
+test("closing the session editor discards additions and edits until Done", async ({ page }) => {
+  await page.goto("/programs/create");
+  await page.getByRole("button", { name: /create first session/i }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Done" })).toBeDisabled();
+  await dialog.getByPlaceholder(/session name/i).fill("Abandoned session");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByText("No sessions yet")).toBeVisible();
+  await expect(page.getByText("Unsaved changes")).toHaveCount(0);
+
+  await page.goto("/programs/create?edit=prog1");
+  const original = page.getByText("Push A", { exact: true });
+  await original.click();
+  await dialog.getByPlaceholder(/session name/i).fill("Not saved");
+  await page.keyboard.press("Escape");
+  await expect(original).toBeVisible();
+  await expect(page.getByText("Unsaved changes")).toHaveCount(0);
+  await original.click();
+  await expect(dialog.getByPlaceholder(/session name/i)).toHaveValue("Push A");
+  await dialog.getByPlaceholder(/session name/i).fill("Push session");
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("Push session", { exact: true })).toBeVisible();
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+});
+
+test("swiping a session asks before deleting and persists only on update", async ({ page }) => {
+  const url = "/programs/create?edit=prog1";
+  await page.goto(url);
+  const row = page.getByRole("button", { name: /^Push A / });
+  await row.scrollIntoViewIfNeeded();
+  const box = await row.boundingBox();
+  if (!box) throw new Error("Missing session");
+  const y = box.y + box.height / 2;
+  await swipeLeft(page, box.x + 180, y, 100);
+  const remove = page.getByRole("button", { name: "Delete Session: Push A" });
+  await remove.click();
+  const dialog = page.getByRole("dialog", { name: /delete.*Push A/i });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(row).toBeVisible();
+  await expect(page.getByText("Unsaved changes")).toHaveCount(0);
+  await remove.click();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+  await page.getByRole("button", { name: "Update" }).click();
+  await expect(page).toHaveURL(/\/programs\/library$/);
+  await page.goto(url);
+  await expect(page.getByText("Pull A", { exact: true })).toBeVisible();
+  await expect(row).toHaveCount(0);
 });

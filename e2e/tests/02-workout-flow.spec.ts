@@ -9,8 +9,8 @@ test("workout plan lists the seeded PPL session and shows start button", async (
   // The seeded PPL program is visible in the program summary line.
   await expect(page.getByText(/PPL/).first()).toBeVisible();
 
-  // The session card shows the day + recommended badge.
-  await expect(page.getByText(/Today/i).first()).toBeVisible();
+  // Today's marker is independent of the selected training day on rest days.
+  await expect(page.getByRole("button", { name: /today/i }).and(page.locator('[aria-current="date"]'))).toBeVisible();
   // Exercise count is rendered (e.g. "5 exercises").
   await expect(page.getByText(/\d+\s+exercises/i).first()).toBeVisible();
 
@@ -45,6 +45,27 @@ test("user can start a workout, log a set, and finish the session", async ({ pag
   await seedPreviousSet(page);
   await logFirstSet(page);
   await finishWorkout(page);
-  await expect(page.getByText(/\+10\.00 kg/i)).toBeVisible();
-  await expect(page.getByText(/\+10\.00 kg/i).getByText("(+20.0%)", { exact: true })).toBeVisible();
+  await expect(page.getByText("Was 50 kg", { exact: true })).toBeVisible();
+  await expect(page.getByText("+10 kg · +20%", { exact: true })).toBeVisible();
+});
+
+test("the summary lists completed sets when no record was beaten", async ({ page }) => {
+  await startWorkout(page);
+  await seedPreviousSet(page);
+  await logFirstSet(page, "40", "6");
+  await finishWorkout(page);
+
+  const summary = page.getByRole("dialog", { name: "Workout saved" });
+  await expect(summary.getByRole("heading", { name: "Completed sets" })).toBeVisible();
+  await expect(summary.getByText("240 kg", { exact: true })).toBeVisible();
+  await expect(summary.getByText("1 set · 240 kg", { exact: true })).toBeVisible();
+});
+
+test("the workout header opens the cardio log", async ({ page }) => {
+  await page.goto("/workout");
+  await page.getByRole("link", { name: "Cardio", exact: true }).click();
+  await expect(page).toHaveURL(/\/workout\/cardio$/);
+  await expect(page.getByText("No entries yet", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL(/\/workout$/);
 });

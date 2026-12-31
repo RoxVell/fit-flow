@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SwipeDeleteRow } from "@/components/shared/swipe-delete-row";
+import { generateId } from "@/lib/utils/id";
 import { useExerciseLookup } from "@/lib/hooks/use-exercise-lookup";
 import { useT } from "@/lib/i18n/use-t";
 import { useFormat } from "@/lib/i18n/use-format";
@@ -20,9 +22,7 @@ import {
   Plus,
   Minus,
   Trash2,
-  Dumbbell,
   ChevronRight,
-  Calendar,
   List,
   GripVertical,
 } from "lucide-react";
@@ -51,7 +51,7 @@ import { FormHeader } from "@/components/shared/form-header";
 type ExerciseEntry = Omit<ProgramInput["sessions"][number]["exercises"][number], "sortOrder">;
 
 interface SessionEntry {
-  id?: string;
+  id: string;
   name: string;
   dayOfWeek: number;
   exercises: ExerciseEntry[];
@@ -74,11 +74,27 @@ export function ProgramForm({ onSave, onBack, initialData }: ProgramFormProps) {
   const [sessions, setSessions] = useState<SessionEntry[]>(
     initialData?.sessions ?? []
   );
-  const [editingSessionIdx, setEditingSessionIdx] = useState<number | null>(null);
+  const [editor, setEditor] = useState<{ session: SessionEntry; isNew: boolean } | null>(null);
+  const [toDelete, setToDelete] = useState<SessionEntry | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
 
   const isEditMode = !!initialData;
+  const unsaved = name !== (initialData?.name ?? "") ||
+    description !== (initialData?.description ?? "") ||
+    restDurationSeconds !== resolveRestDuration(initialData?.restDurationSeconds) ||
+    sessions.length !== (initialData?.sessions.length ?? 0) ||
+    sessions.some((session, i) => {
+      const original = initialData?.sessions[i];
+      return !original || session.id !== original.id || session.name !== original.name ||
+        session.dayOfWeek !== original.dayOfWeek ||
+        session.exercises.length !== original.exercises.length ||
+        session.exercises.some((exercise, j) => {
+          const previous = original.exercises[j];
+          return exercise.exerciseId !== previous.exerciseId ||
+            exercise.targetSets !== previous.targetSets || exercise.targetReps !== previous.targetReps;
+        });
+    });
 
   const canSave = name.trim() && sessions.length > 0 && sessions.every((s) => s.name.trim() && s.exercises.length > 0);
 
@@ -113,32 +129,22 @@ export function ProgramForm({ onSave, onBack, initialData }: ProgramFormProps) {
   const addSession = () => {
     const usedDays = new Set(sessions.map((s) => s.dayOfWeek));
     const nextDay = dayOptions.find((d) => !usedDays.has(d.value));
-    const idx = sessions.length;
-    setSessions([
-      ...sessions,
-      {
-        name: t.programs.sessionDefaultName(idx + 1),
+    setEditor({
+      isNew: true,
+      session: {
+        id: generateId(),
+        name: t.programs.sessionDefaultName(sessions.length + 1),
         dayOfWeek: nextDay?.value ?? 0,
         exercises: [],
       },
-    ]);
-    setEditingSessionIdx(idx);
-  };
-
-  const removeSession = (idx: number) => {
-    setSessions(sessions.filter((_, i) => i !== idx));
-    if (editingSessionIdx === idx) setEditingSessionIdx(null);
-    else if (editingSessionIdx !== null && editingSessionIdx > idx) setEditingSessionIdx(editingSessionIdx - 1);
-  };
-
-  const saveEditingSession = (idx: number, updated: SessionEntry) => {
-    setSessions(sessions.map((s, i) => (i === idx ? updated : s)));
+    });
   };
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
       {/* Header */}
       <FormHeader
+        iconsOnly
         title={isEditMode ? t.programs.editProgram : t.programs.newProgram}
         saveLabel={saving ? t.workout.saving : isEditMode ? t.programs.update : t.programs.save}
         disabled={!canSave || saving}
@@ -148,18 +154,20 @@ export function ProgramForm({ onSave, onBack, initialData }: ProgramFormProps) {
 
       {/* Scrollable content */}
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-lg space-y-8 px-4 py-6 pb-24">
+        <div className="mx-auto max-w-lg space-y-8 px-4 py-6">
           {saveFailed && <p role="alert" className="text-sm text-destructive">{t.programs.saveFailed}</p>}
           {/* Info section */}
           <section>
-            <div className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {t.programs.programInfo}
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-1 px-1 text-xs">
+              <h2 className="font-semibold uppercase tracking-wide text-muted-foreground">{t.programs.programInfo}</h2>
+              {unsaved && <span className="font-medium text-brand">{t.programs.unsaved}</span>}
             </div>
-            <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="panel overflow-hidden">
               <div className="space-y-0 divide-y divide-border">
                 <div className="px-4 py-3.5">
-                  <label className="mb-1.5 block text-xs font-medium text-muted-foreground">{t.programs.name}</label>
+                  <label htmlFor="program-name" className="mb-1.5 block text-xs font-medium text-muted-foreground">{t.programs.name}</label>
                   <Input
+                    id="program-name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t.programs.namePlaceholder}
@@ -167,8 +175,9 @@ export function ProgramForm({ onSave, onBack, initialData }: ProgramFormProps) {
                   />
                 </div>
                 <div className="px-4 py-3.5">
-                  <label className="mb-1.5 block text-xs font-medium text-muted-foreground">{t.programs.description}</label>
+                  <label htmlFor="program-description" className="mb-1.5 block text-xs font-medium text-muted-foreground">{t.programs.description}</label>
                   <Textarea
+                    id="program-description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder={t.programs.descriptionPlaceholder}
@@ -191,54 +200,49 @@ export function ProgramForm({ onSave, onBack, initialData }: ProgramFormProps) {
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {t.programs.sessionsHeader(sessions.length)}
               </span>
-              <button
-                type="button"
-                onClick={addSession}
-                className="flex items-center gap-1 text-xs font-medium text-primary"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                {t.programs.addSession}
-              </button>
+              {sessions.length > 0 && (
+                <button type="button" onClick={addSession} className="flex min-h-8 items-center gap-1 text-xs font-medium text-brand">
+                  <Plus className="size-3.5" />{t.programs.addSession}
+                </button>
+              )}
             </div>
 
             {sessions.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-muted/20 py-10">
-                <Calendar className="h-8 w-8 text-muted-foreground/40" />
-                <p className="text-sm text-muted-foreground/60">{t.programs.noSessionsYet}</p>
-                <Button variant="outline" size="sm" className="gap-1 text-xs" onClick={addSession}>
-                  <Plus className="h-3 w-3" /> {t.programs.createFirstSession}
-                </Button>
-              </div>
+              <EmptyList
+                message={t.programs.noSessionsYet}
+                action={t.programs.createFirstSession}
+                onAdd={addSession}
+              />
             ) : (
-              <div className="overflow-hidden rounded-xl border bg-card divide-y divide-border">
-                {sessions.map((s, i) => (
-                  <button
-                    type="button"
-                    key={s.id ?? i}
-                    className={cn(
-                      "flex w-full items-center gap-3 px-4 py-3.5 text-left cursor-pointer active:bg-accent/50 transition-colors",
-                      editingSessionIdx === i && "bg-accent/30"
-                    )}
-                    onClick={() => setEditingSessionIdx(i)}
+              <div className="panel divide-y overflow-hidden">
+                {sessions.map((session) => (
+                  <SwipeDeleteRow
+                    key={session.id}
+                    deleteLabel={`${t.programs.deleteSession}: ${session.name}`}
+                    onDelete={() => setToDelete(session)}
                   >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                      <List className="h-4 w-4 text-primary" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium">{s.name}</p>
-                        <Badge variant="secondary" className="text-[10px] font-normal px-1.5 py-0">
-                          {dayOptions.find((d) => d.value === s.dayOfWeek)?.label}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {s.exercises.length > 0
-                          ? t.programs.sessionExercises(s.exercises.length)
-                          : t.programs.noExercisesYet}
-                      </p>
-                    </div>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40" />
-                  </button>
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-accent/50"
+                      onClick={() => setEditor({ session, isNew: false })}
+                    >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+                        <List className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-sm font-medium [overflow-wrap:anywhere]">{session.name}</span>
+                          <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">
+                            {dayOptions.find((d) => d.value === session.dayOfWeek)?.label}
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          {t.programs.sessionExercises(session.exercises.length)}
+                        </span>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                    </button>
+                  </SwipeDeleteRow>
                 ))}
               </div>
             )}
@@ -246,58 +250,66 @@ export function ProgramForm({ onSave, onBack, initialData }: ProgramFormProps) {
         </div>
       </div>
 
-      {/* Session editor dialog */}
-      <SessionEditorDialog
-        session={editingSessionIdx !== null ? sessions[editingSessionIdx] : null}
-        open={editingSessionIdx !== null}
-        onOpenChange={(open) => { if (!open) setEditingSessionIdx(null); }}
-        onSave={(updated) => {
-          if (editingSessionIdx !== null) saveEditingSession(editingSessionIdx, updated);
-        }}
-        onDelete={() => {
-          if (editingSessionIdx !== null) removeSession(editingSessionIdx);
+      <Dialog open={!!editor} onOpenChange={(open) => { if (!open) setEditor(null); }}>
+        <DialogContent className="max-h-[85dvh] gap-0 overflow-hidden p-0">
+          {editor && (
+            <SessionEditorContent
+              session={editor.session}
+              isNew={editor.isNew}
+              onUpdate={(data) => setEditor({ ...editor, session: { ...editor.session, ...data } })}
+              onDone={() => {
+                setSessions(editor.isNew
+                  ? [...sessions, editor.session]
+                  : sessions.map((s) => s.id === editor.session.id ? editor.session : s));
+                setEditor(null);
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+      <ConfirmDialog
+        open={!!toDelete}
+        title={t.programs.deleteSessionTitle(toDelete?.name ?? "")}
+        description={t.programs.deleteSessionDescription(toDelete?.exercises.length ?? 0)}
+        confirmLabel={t.programs.delete}
+        cancelLabel={t.programs.cancel}
+        destructive
+        onOpenChange={(open) => { if (!open) setToDelete(null); }}
+        onConfirm={() => {
+          setSessions(sessions.filter((session) => session.id !== toDelete?.id));
+          setToDelete(null);
         }}
       />
     </div>
   );
 }
 
-function SessionEditorDialog({
-  session,
-  open,
-  onOpenChange,
-  onSave,
-  onDelete,
-}: {
-  session: SessionEntry | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSave: (session: SessionEntry) => void;
-  onDelete: () => void;
+function EmptyList({ message, action, onAdd, nested = false }: {
+  message: string;
+  action: string;
+  onAdd: () => void;
+  nested?: boolean;
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] p-0 gap-0">
-        {session && (
-          <SessionEditorContent
-            session={session}
-            onUpdate={(data) => onSave({ ...session, ...data })}
-            onDelete={onDelete}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+    <div className={cn("flex flex-col items-center gap-2 border py-4", nested ? "rounded-xl bg-muted/20" : "rounded-2xl bg-card")}>
+      <p className="text-sm text-muted-foreground">{message}</p>
+      <Button variant="ghost" size="sm" className="h-8 bg-brand-soft text-xs text-brand hover:bg-brand-soft" onClick={onAdd}>
+        <Plus />{action}
+      </Button>
+    </div>
   );
 }
 
 function SessionEditorContent({
   session,
+  isNew,
   onUpdate,
-  onDelete,
+  onDone,
 }: {
   session: SessionEntry;
+  isNew: boolean;
   onUpdate: (data: Partial<SessionEntry>) => void;
-  onDelete: () => void;
+  onDone: () => void;
 }) {
   const t = useT();
   const { dayOptions } = useFormat();
@@ -322,16 +334,17 @@ function SessionEditorContent({
   };
 
   return (
-    <div className="flex flex-col max-h-[85vh] overflow-hidden">
-      <DialogHeader className="px-4 pt-4 pb-0 shrink-0">
-        <DialogTitle>{t.programs.editSession}</DialogTitle>
+    <div className="flex flex-col max-h-[85dvh] overflow-hidden">
+      <DialogHeader className="pl-4 pr-11 pt-4 pb-0 shrink-0">
+        <DialogTitle>{isNew ? t.programs.newSession : t.programs.editSession}</DialogTitle>
       </DialogHeader>
 
       <div className="flex-1 overflow-y-auto px-4 py-4">
         <div className="space-y-5">
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-2 block">{t.programs.sessionName}</label>
+            <label htmlFor="session-name" className="text-xs font-medium text-muted-foreground mb-2 block">{t.programs.sessionName}</label>
             <Input
+              id="session-name"
               value={session.name}
               onChange={(e) => onUpdate({ name: e.target.value })}
               placeholder={t.programs.sessionName}
@@ -344,12 +357,13 @@ function SessionEditorContent({
               {dayOptions.map((d) => (
                 <button
                   key={d.value}
+                  aria-pressed={session.dayOfWeek === d.value}
                   type="button"
                   onClick={() => onUpdate({ dayOfWeek: d.value })}
                   className={cn(
                     "flex-1 rounded-lg py-2 text-xs font-medium transition-colors",
                     session.dayOfWeek === d.value
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-action text-primary-foreground"
                       : "bg-muted text-muted-foreground hover:bg-muted/80"
                   )}
                 >
@@ -365,21 +379,24 @@ function SessionEditorContent({
               <span className="text-xs font-medium text-muted-foreground">
                 {t.programs.exercisesHeader(session.exercises.length)}
               </span>
-              <button
-                type="button"
-                onClick={() => setShowExercisePicker(true)}
-                className="flex items-center gap-1 text-xs font-medium text-primary"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                {t.workout.add}
-              </button>
+              {session.exercises.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowExercisePicker(true)}
+                  className="flex min-h-8 items-center gap-1 text-xs font-medium text-brand"
+                >
+                  <Plus className="size-3.5" />{t.workout.add}
+                </button>
+              )}
             </div>
 
             {session.exercises.length === 0 ? (
-              <div className="rounded-lg border border-dashed bg-muted/20 py-6 text-center">
-                <Dumbbell className="mx-auto h-6 w-6 text-muted-foreground/40 mb-1" />
-                <p className="text-xs text-muted-foreground/60">{t.programs.noExercisesYet}</p>
-              </div>
+              <EmptyList
+                nested
+                message={t.programs.noExercisesYet}
+                action={t.programs.addExercise}
+                onAdd={() => setShowExercisePicker(true)}
+              />
             ) : (
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                 <SortableContext items={session.exercises.map((ex) => ex.id ?? ex.exerciseId)} strategy={verticalListSortingStrategy}>
@@ -409,16 +426,13 @@ function SessionEditorContent({
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="shrink-0 border-t px-4 py-3 space-y-2">
+      <div className="shrink-0 border-t px-4 py-1.5">
         <Button
-          variant="destructive"
-          size="sm"
-          className="w-full gap-1.5"
-          onClick={onDelete}
+          className="h-11 w-full rounded-xl disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+          disabled={!session.name.trim() || session.exercises.length === 0}
+          onClick={onDone}
         >
-          <Trash2 className="h-3.5 w-3.5" />
-          {t.programs.deleteSession}
+          {t.workout.triumphDone}
         </Button>
       </div>
 
@@ -471,56 +485,57 @@ function SortableExerciseRow({
     <div
       ref={setNodeRef}
       style={style}
-      className="flex items-start gap-1.5 rounded-xl border bg-card p-3"
+      className="grid grid-cols-[auto_1fr_auto] items-center gap-x-1 gap-y-1.5 rounded-2xl border bg-card px-2 py-2.5"
     >
       <button
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        className="flex items-center justify-center rounded p-0.5 shrink-0 mt-1 text-muted-foreground/40 hover:text-foreground active:text-foreground transition-colors cursor-grab active:cursor-grabbing touch-none"
+        aria-label={`${t.programs.move}: ${exerciseName}`}
+        className="grid size-7 cursor-grab touch-none place-items-center rounded text-muted-foreground active:cursor-grabbing"
       >
-        <GripVertical className="h-4 w-4" />
+        <GripVertical className="size-4" />
       </button>
-      <div className="flex-1 min-w-0 space-y-2">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium truncate">{exerciseName}</p>
+      <p className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{exerciseName}</p>
+      <button
+        type="button"
+        aria-label={`${t.programs.delete}: ${exerciseName}`}
+        onClick={onRemove}
+        className="grid size-8 place-items-center rounded-full text-muted-foreground hover:text-destructive"
+      >
+        <Trash2 className="size-3.5" />
+      </button>
+      <div className="col-span-2 col-start-2 grid grid-cols-2 gap-2 max-[415px]:col-span-3 max-[415px]:col-start-1 max-[375px]:grid-cols-1">
+        <div className="flex items-center justify-between rounded-lg bg-muted pl-2 text-xs">
+          <span className="mr-auto text-muted-foreground">{t.programs.sets}</span>
           <button
             type="button"
-            onClick={onRemove}
-            className="shrink-0 ml-1 rounded-full p-1 text-muted-foreground/40 hover:text-destructive transition-colors"
+            aria-label={t.programs.decreaseSets}
+            disabled={targetSets <= 1}
+            onClick={() => onUpdate({ targetSets: targetSets - 1 })}
+            className="grid size-8 place-items-center text-brand disabled:text-muted-foreground/50"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Minus className="size-4" />
+          </button>
+          <span className="min-w-4 text-center text-sm font-semibold tabular-nums">{targetSets}</span>
+          <button
+            type="button"
+            aria-label={t.programs.increaseSets}
+            onClick={() => onUpdate({ targetSets: targetSets + 1 })}
+            className="grid size-8 place-items-center text-brand"
+          >
+            <Plus className="size-4" />
           </button>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-0 rounded-lg bg-muted">
-            <span className="text-xs font-medium text-muted-foreground pl-2">{t.programs.sets}</span>
-            <button
-              type="button"
-              onClick={() => onUpdate({ targetSets: Math.max(1, targetSets - 1) })}
-              className="flex items-center justify-center h-7 w-7 text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <Minus className="h-3 w-3" />
-            </button>
-            <span className="text-sm font-semibold tabular-nums w-6 text-center">{targetSets}</span>
-            <button
-              type="button"
-              onClick={() => onUpdate({ targetSets: targetSets + 1 })}
-              className="flex items-center justify-center h-7 w-7 text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <Plus className="h-3 w-3" />
-            </button>
-          </div>
-          <div className="flex items-center gap-1 rounded-lg bg-muted px-2 py-1">
-            <span className="text-xs font-medium text-muted-foreground">{t.programs.reps}</span>
-            <Input
-              value={targetReps}
-              onChange={(e) => onUpdate({ targetReps: e.target.value })}
-              className="h-5 w-14 border-0 bg-transparent px-0 py-0 text-sm font-semibold tabular-nums outline-none"
-              placeholder={t.programs.repsPlaceholder}
-            />
-          </div>
-        </div>
+        <label className="flex items-center justify-between gap-1 rounded-lg bg-muted px-2">
+          <span className="text-xs text-muted-foreground">{t.programs.reps}</span>
+          <Input
+            value={targetReps}
+            onChange={(e) => onUpdate({ targetReps: e.target.value })}
+            className="h-8 w-14 border-0 bg-transparent px-0 py-0 text-center text-sm font-semibold tabular-nums dark:bg-transparent"
+            placeholder={t.programs.repsPlaceholder}
+          />
+        </label>
       </div>
     </div>
   );

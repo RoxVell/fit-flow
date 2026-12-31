@@ -1,8 +1,12 @@
+"use client"
+
 import * as React from "react"
+import { useHydrated } from "@/lib/hooks/use-hydrated"
 
 import { cn } from "@/lib/utils"
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+  const hydrated = useHydrated()
   return (
     <textarea
       data-slot="textarea"
@@ -11,6 +15,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
         className
       )}
       {...props}
+      readOnly={props.readOnly || (props.value !== undefined && !hydrated)}
     />
   )
 }
