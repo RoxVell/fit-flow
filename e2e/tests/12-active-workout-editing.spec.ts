@@ -76,14 +76,12 @@ test("swiping a set removes it as soon as the workout is interactive", async ({ 
   const firstCard = exerciseCards(page).first();
   const weights = firstCard.getByRole("textbox", { name: /weight/i });
   const count = await weights.count();
-  const row = firstCard.getByText("1", { exact: true }).first().locator("..");
-  await row.hover({ trial: true }); // Wait for the expanding card to receive pointer events.
-  const box = await row.boundingBox();
+  // Anchor the gesture between the inputs, independent of the column widths.
+  const separator = firstCard.getByText("×", { exact: true }).first();
+  await separator.hover({ trial: true });
+  const box = await separator.boundingBox();
   expect(box).not.toBeNull();
-  // Start in the row's empty spacer so the gesture doesn't focus an input.
-  const x = box!.x + box!.width * 0.45;
-  const y = box!.y + box!.height / 2;
-  await swipeLeft(page, x, y);
+  await swipeLeft(page, box!.x + box!.width / 2, box!.y + box!.height / 2);
   await expect(weights).toHaveCount(count - 1);
 });
 

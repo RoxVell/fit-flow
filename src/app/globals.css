@@ -222,13 +222,13 @@
 .set-columns {
   display: grid;
   align-items: center;
-  grid-template-columns: 2.6rem minmax(0, 5.25rem) 1fr 3.65rem 0.85rem 2.5rem 3.25rem;
+  grid-template-columns: 2.6rem minmax(0, 5.25rem) 1fr 3.65rem 1.5rem 2.5rem 3.25rem;
   @media (width < 390px) {
-    grid-template-columns: 2.3rem minmax(0, 4.85rem) 1fr 3.45rem 0.7rem 2.3rem 2.65rem;
+    grid-template-columns: 2.3rem minmax(0, 4.85rem) 1fr 3.45rem 1.25rem 2.3rem 2.65rem;
     font-size: 0.75rem;
   }
   @media (width < 340px) {
-    grid-template-columns: 2.1rem minmax(0, 4.3rem) 1fr 3.2rem 0.7rem 2.1rem 2.45rem;
+    grid-template-columns: 2.1rem minmax(0, 4.3rem) 1fr 3.2rem 1.125rem 2.1rem 2.45rem;
     font-size: 0.7rem;
   }
 }
