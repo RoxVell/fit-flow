@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, Maximize2, Minimize2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { computePeriodChange } from "@/lib/charts/domain";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/use-t";
 import { useFormat } from "@/lib/i18n/use-format";
@@ -81,16 +82,16 @@ export function HistoryAccordion({ sessions }: HistoryAccordionProps) {
           {sorted.map((session, i) => {
             const isOpen = openSet.has(i);
             const excluded = Boolean(session.excludeFromStats);
-            let prevBest: number | null = null;
-            if (!excluded) {
+            let change = null;
+            if (!excluded && session.bestE1RM > 0) {
               for (let k = i + 1; k < sorted.length; k++) {
-                if (!sorted[k].excludeFromStats) {
-                  prevBest = sorted[k].bestE1RM;
+                const previous = sorted[k];
+                if (!previous.excludeFromStats && previous.bestE1RM > 0) {
+                  change = computePeriodChange([previous.bestE1RM, session.bestE1RM]);
                   break;
                 }
               }
             }
-            const delta = prevBest !== null ? Math.round((session.bestE1RM - prevBest) * 10) / 10 || 0 : null;
 
             return (
               <div key={i}>
@@ -111,22 +112,20 @@ export function HistoryAccordion({ sessions }: HistoryAccordionProps) {
                     )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span
-                      className={cn(
-                        "text-sm font-semibold tabular-nums",
-                        excluded && "text-muted-foreground"
+                    <div className="text-right tabular-nums">
+                      <p className={cn("text-sm font-semibold", excluded && "text-muted-foreground")}>
+                        {decimal.format(session.bestE1RM)} {t.dashboard.kg}
+                      </p>
+                      {change && (
+                        <p className={cn(
+                          "text-xs font-medium",
+                          !change.absolute ? "text-muted-foreground" : change.absolute > 0 ? "text-success" : "text-destructive"
+                        )}>
+                          {change.absolute > 0 ? "+" : ""}{decimal.format(change.absolute || 0)} {t.dashboard.kg}
+                          {` (${change.percent > 0 ? "+" : ""}${formatNumber(change.percent || 0)}%)`}
+                        </p>
                       )}
-                    >
-                      {decimal.format(session.bestE1RM)} {t.dashboard.kg}
-                    </span>
-                    <span
-                      className={cn(
-                        "min-w-12 text-right text-xs font-medium tabular-nums",
-                        !delta ? "text-muted-foreground" : delta > 0 ? "text-success" : "text-destructive"
-                      )}
-                    >
-                      {delta !== null && `${delta > 0 ? "+" : ""}${decimal.format(delta)}`}
-                    </span>
+                    </div>
                     <ChevronDown
                       className={cn(
                         "h-4 w-4 text-muted-foreground transition-transform",

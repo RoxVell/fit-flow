@@ -43,3 +43,19 @@ test("body-part rows and the chart share the selected period's baseline", async 
   await expect(chart.getByRole("button", { expanded: false })).toBeVisible();
   await expect(chart.getByText("300%", { exact: true })).toHaveCount(0);
 });
+
+test("estimated 1RM history compares consecutive sessions", async ({ page }) => {
+  await startWorkout(page);
+  await seedPreviousSet(page, [
+    { daysAgo: 12, weight: 60, reps: 10 },
+    { daysAgo: 8, weight: 90, reps: 10 },
+    { daysAgo: 2, weight: 75, reps: 10 },
+  ]);
+  await page.goto("/progress?tab=exercises");
+
+  const rows = page.getByRole("button", { expanded: false }).filter({ hasText: "kg" });
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("-20.0 kg (-16.7%)");
+  await expect(rows.nth(1)).toContainText("+40.0 kg (+50%)");
+  await expect(rows.nth(2)).not.toContainText("%");
+});
