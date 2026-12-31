@@ -11,17 +11,16 @@ test("progress page opens the general tab and shows the muscle load heatmap", as
   await expect(page.getByRole("tab", { name: /^Exercises$/i })).toBeVisible();
   await expect(page.getByRole("tab", { name: /^Body$/i })).toBeVisible();
   await expect(page.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText(/Muscle Load/i)).toBeVisible();
+  await expect(page.getByText(/^Muscle Load$/i)).toBeVisible();
 });
 
-test("body tab shows body measurement cards", async ({ page }) => {
+test("body tab offers a single empty state before the first measurement", async ({ page }) => {
   await page.getByRole("tab", { name: /^Body$/i }).click();
-  await expect(page.getByText(/^Body Weight$/i)).toBeVisible();
-  await expect(page.getByText(/^Body Measurements$/i)).toBeVisible();
+  await expect(page.getByText(/log your first measurement/i)).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /log measurement/i })).toBeVisible();
 });
 
 test("exercises tab shows the no-data state on a fresh install", async ({ page }) => {
   await page.getByRole("tab", { name: /^Exercises$/i }).click();
-  // Without logged workouts, the tab shows the localized "No data yet" message.
-  await expect(page.getByText(/no data yet/i)).toBeVisible();
+  await expect(page.getByText(/your exercise results will appear here/i)).toBeVisible();
 });

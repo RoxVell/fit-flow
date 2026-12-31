@@ -37,8 +37,9 @@ export function MuscleHeatmap({ data }: MuscleHeatmapProps) {
 
   return (
     <Card>
-      <CardHeader className="pb-2">
+      <CardHeader className="flex items-center justify-between gap-2 pb-2">
         <CardTitle className="text-sm font-medium">{t.dashboard.muscleLoad}</CardTitle>
+        {exercises.length > 0 && <span className="text-xs text-muted-foreground">{t.dashboard.lastWeek}</span>}
       </CardHeader>
       <CardContent>
         <div className="flex justify-center gap-2">
@@ -47,18 +48,20 @@ export function MuscleHeatmap({ data }: MuscleHeatmapProps) {
               key={side}
               type={side}
               data={exercises}
-              bodyColor="var(--color-muted)"
+              bodyColor="var(--border)"
               highlightedColors={["#fde68a", "#fb923c", "#f97316", "#ea580c"]}
-              svgStyle={{ width: "140px", height: "auto" }}
+              svgStyle={{ width: "100%", maxWidth: "140px", height: "auto" }}
             />
           ))}
         </div>
+        {!exercises.length ? <p className="mt-2 text-center text-xs text-muted-foreground">{t.dashboard.muscleLoadHint}</p> : (
         <div className="mt-2 flex items-center justify-center gap-2 text-xs text-muted-foreground">
           <span className="h-2 w-4 rounded bg-[#fde68a]" />
           <span>{t.dashboard.light}</span>
           <span className="h-2 w-4 rounded bg-[#ea580c]" />
           <span>{t.dashboard.heavy}</span>
         </div>
+        )}
       </CardContent>
     </Card>
   );

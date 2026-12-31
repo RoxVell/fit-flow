@@ -94,12 +94,11 @@ function InstallPromptClient() {
       role="dialog"
       aria-label={ios ? t.pwa.installIosAria : t.pwa.installAria}
       className={cn(
-        "fixed bottom-20 left-1/2 z-40 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm",
-        "rounded-xl border bg-background/95 backdrop-blur shadow-lg p-3 flex gap-3",
+        "flex gap-2 rounded-2xl border bg-card p-3 shadow-lg max-[380px]:gap-1.5 max-[380px]:p-2",
         ios ? "items-start" : "items-center"
       )}
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand max-[380px]:size-8">
         <Icon className="h-5 w-5" />
       </div>
       <div className="flex-1 min-w-0">
@@ -111,7 +110,7 @@ function InstallPromptClient() {
         </p>
       </div>
       {!ios && (
-        <Button size="sm" onClick={handleInstall} className="shrink-0">
+        <Button size="sm" onClick={handleInstall} className="h-8 shrink-0 px-2 text-xs">
           {t.pwa.installCta}
         </Button>
       )}

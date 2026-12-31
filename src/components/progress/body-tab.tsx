@@ -18,41 +18,31 @@ import { chartAxisProps, chartGridProps, chartTooltipProps } from "@/components/
 import { ChartPeriodSelector } from "@/components/charts/chart-period-selector";
 import { BodyMeasurementHistory } from "@/components/progress/body-measurement-history";
 import { useDailyBodyViews } from "@/lib/hooks/use-data";
-import { BODY_METRIC_FIELDS } from "@/lib/body-measurements/metrics";
+import { BODY_METRIC_FIELDS, type BodyMetricField } from "@/lib/body-measurements/metrics";
 import { DEFAULT_CHART_PERIOD, filterByPeriod, type ChartPeriod } from "@/lib/charts/periods";
 import { useChartPeriods } from "@/lib/charts/use-chart-periods";
 import { useT } from "@/lib/i18n/use-t";
 import { useFormat } from "@/lib/i18n/use-format";
 
-const COLORS = [
-  "var(--color-primary)",
-  "#22c55e",
-  "#f59e0b",
-  "#ef4444",
-  "#8b5cf6",
-  "#06b6d4",
-  "#ec4899",
-  "#14b8a6",
-  "#a855f7",
-  "#64748b",
-  "#84cc16",
-];
-
-const CIRCUMFERENCE_CHART_FIELDS = BODY_METRIC_FIELDS.filter((field) => field !== "weight");
+const COLORS: Record<BodyMetricField, string> = {
+  weight: "var(--primary)",
+  chest: "var(--primary)",
+  waist: "#22c55e",
+  leftArm: "#f59e0b",
+  rightArm: "#ef4444",
+  leftThigh: "#8b5cf6",
+  rightThigh: "#06b6d4",
+  leftCalf: "#ec4899",
+  rightCalf: "#14b8a6",
+};
 
 export function BodyTab() {
   const router = useRouter();
   const dailyViews = useDailyBodyViews();
   const t = useT();
-  const { formatShortDate } = useFormat();
+  const { formatShortDate, formatNumber } = useFormat();
   const [period, setPeriod] = useState<ChartPeriod>(DEFAULT_CHART_PERIOD);
   const periods = useChartPeriods();
-
-  const measurementConfig = CIRCUMFERENCE_CHART_FIELDS.map((key, index) => ({
-    key,
-    label: t.progress.bodyMeasurements[key],
-    color: COLORS[index] ?? COLORS[0]!,
-  }));
 
   const chartData = useMemo(() => {
     if (!dailyViews) return undefined;
@@ -62,70 +52,68 @@ export function BodyTab() {
     }));
   }, [dailyViews, period, formatShortDate]);
 
+  const available = BODY_METRIC_FIELDS.filter((field) => chartData?.some((day) => day[field] != null));
   const charts = [
-    {
-      key: "weight",
-      title: t.progress.bodyWeight,
-      hasData: chartData?.some((day) => day.weight != null),
-      series: [{ key: "weight", label: t.progress.bodyMeasurements.weight, color: COLORS[0] }],
-    },
-    {
-      key: "measurements",
-      title: t.progress.bodyMeasurementsTitle,
-      hasData: chartData?.some((day) => CIRCUMFERENCE_CHART_FIELDS.some((field) => day[field] != null)),
-      series: measurementConfig,
-    },
+    { title: t.progress.weightChart, weight: true, fields: available.filter((field) => field === "weight") },
+    { title: t.progress.measurementsChart, weight: false, fields: available.filter((field) => field !== "weight") },
   ];
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-1">
         <ChartPeriodSelector period={period} onChange={setPeriod} labels={periods} />
-        <Button size="sm" onClick={() => router.push("/progress/body/log")}>
-          <Plus className="h-4 w-4" />
+        <Button size="sm" className="h-8 gap-1 px-2 text-xs" onClick={() => router.push("/progress/body/log")}>
+          <Plus className="size-3.5" />
           {t.progress.logMeasurement}
         </Button>
       </div>
 
-      {charts.map(({ key, hasData, title, series }) => (
-        <Card key={key}>
+      {dailyViews && !available.length && (
+        <p className="panel p-4 text-center text-sm text-muted-foreground">
+          {dailyViews.length ? t.progress.periodEmpty : t.progress.noMeasurementsYet}
+        </p>
+      )}
+
+      {charts.filter(({ fields }) => fields.length > 0).map(({ title, weight, fields }) => (
+        <Card key={title}>
           <CardHeader>
             <CardTitle className="text-sm font-medium">{title}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className={key === "weight" ? "h-48 outline-none" : "h-64 outline-none"}>
-              {hasData ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData} margin={{ top: 5, right: 0, left: -15, bottom: 5 }}>
-                    <CartesianGrid {...chartGridProps} />
-                    <XAxis dataKey="date" {...chartAxisProps} />
-                    <YAxis {...chartAxisProps} domain={key === "weight" ? ["dataMin - 2", "dataMax + 2"] : undefined} />
-                    <Tooltip {...chartTooltipProps} />
-                    {series.map((cfg) => (
-                      <Line
-                        key={cfg.key}
-                        type="monotone"
-                        dataKey={cfg.key}
-                        stroke={cfg.color}
-                        strokeWidth={2}
-                        dot={{ fill: cfg.color, r: key === "weight" ? 3 : 2 }}
-                        name={cfg.label}
-                      />
-                    ))}
-                  </LineChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  {t.progress.noMeasurementsYet}
-                </div>
-              )}
+            <div className={weight ? "h-48" : "h-64"}>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={chartData} margin={{ top: 5, right: 6, left: 0, bottom: 5 }}>
+                  <CartesianGrid {...chartGridProps} vertical={false} />
+                  <XAxis dataKey="date" {...chartAxisProps} />
+                  <YAxis
+                    {...chartAxisProps}
+                    width="auto"
+                    tickFormatter={formatNumber}
+                    domain={weight ? ["dataMin - 2", "dataMax + 2"] : undefined}
+                  />
+                  <Tooltip {...chartTooltipProps} formatter={(value) => formatNumber(Number(value))} />
+                  {fields.map((field) => (
+                    <Line
+                      isAnimationActive={false}
+                      key={field}
+                      type="monotone"
+                      dataKey={field}
+                      connectNulls
+                      stroke={COLORS[field]}
+                      strokeWidth={2}
+                      dot={{ fill: COLORS[field], r: weight ? 3 : 2 }}
+                      name={t.progress.bodyMeasurements[field]}
+                    />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
             </div>
-            {hasData && key === "measurements" && (
+            {!weight && (
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
-                {series.map((cfg) => (
-                  <div key={cfg.key} className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: cfg.color }} />
-                    <span className="text-xs text-muted-foreground">{cfg.label}</span>
+                {fields.map((field) => (
+                  <div key={field} className="flex items-center gap-1.5">
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: COLORS[field] }} />
+                    <span className="text-xs text-muted-foreground">{t.progress.bodyMeasurements[field]}</span>
                   </div>
                 ))}
               </div>

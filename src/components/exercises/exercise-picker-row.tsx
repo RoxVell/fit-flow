@@ -33,21 +33,21 @@ export function ExercisePickerRow({
       )}
       onClick={onClick}
     >
-      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-muted">
-        <ExerciseThumbnail src={thumbnailUri} alt={name} />
+      <div className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-muted">
+        <ExerciseThumbnail src={thumbnailUri} alt="" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{name}</p>
+        <p className="text-sm font-medium leading-snug [overflow-wrap:anywhere]">{name}</p>
         {subtitle ? (
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">{subtitle}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
         ) : null}
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
+      {(action || usageLabel) && <div className="flex shrink-0 flex-col items-end gap-1">
         {usageCount != null && usageCount > 0 && usageLabel ? (
           <span className="text-xs text-muted-foreground">{usageLabel}</span>
         ) : null}
         {action}
-      </div>
+      </div>}
     </button>
   );
 }

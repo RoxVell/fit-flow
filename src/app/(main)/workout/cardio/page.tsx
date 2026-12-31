@@ -6,20 +6,22 @@ import { Button } from "@/components/ui/button";
 import { CardioForm } from "@/components/cardio/cardio-form";
 import { useCardioSessions } from "@/lib/hooks/use-data";
 import { formatDuration } from "@/lib/utils/calculations";
+import { useFormat } from "@/lib/i18n/use-format";
 import { useT } from "@/lib/i18n/use-t";
 
 export default function CardioPage() {
   const router = useRouter();
   const sessions = useCardioSessions();
   const t = useT();
+  const { locale, formatShortDate, formatNumber } = useFormat();
 
   return (
-    <div className="space-y-4 px-4 pb-24 pt-[calc(env(safe-area-inset-top)+1rem)]">
+    <div className="app-page">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" aria-label={t.programs.back} onClick={() => router.back()}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
-        <h1 className="text-2xl font-bold">{t.cardio.title}</h1>
+        <h1 className="page-title">{t.cardio.title}</h1>
       </div>
 
       <CardioForm onSuccess={() => router.push("/dashboard")} />
@@ -28,12 +30,16 @@ export default function CardioPage() {
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
           {t.cardio.history}
         </h2>
+        {sessions?.length === 0 && <p className="panel p-4 text-center text-sm text-muted-foreground">{t.cardio.empty}</p>}
         {sessions?.map((s) => (
-          <div key={s.id} className="flex items-center justify-between rounded-xl border bg-card p-3">
+          <article key={s.id} className="flex items-center justify-between rounded-xl border bg-card px-3 py-2">
             <div>
-              <p className="font-medium text-sm">{t.cardio.types[s.type]}</p>
+              <p className="flex flex-wrap items-baseline gap-x-3 text-sm font-medium">
+                {t.cardio.types[s.type]}
+                <time dateTime={s.date} className="text-xs font-normal text-muted-foreground">{formatShortDate(s.date)}</time>
+              </p>
               <p className="text-xs text-muted-foreground">
-                {s.distance} {t.cardio.kmUnit} · {formatDuration(s.duration / 60)}
+                {formatNumber(s.distance)} {t.cardio.kmUnit} · {formatDuration(s.duration / 60, locale)}
               </p>
             </div>
             {s.avgHeartRate != null && (
@@ -41,7 +47,7 @@ export default function CardioPage() {
                 {s.avgHeartRate} {t.cardio.bpmUnit}
               </span>
             )}
-          </div>
+          </article>
         ))}
       </div>
     </div>

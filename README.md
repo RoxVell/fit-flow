@@ -37,8 +37,8 @@ the gym basement eats your signal. FitFlow is built the other way round.
 
 ### Logging a workout
 
-- **Guided sessions.** Pick the day from your active program and start; every exercise and
-  its target sets are laid out for you.
+- **Guided sessions.** The dashboard shows today's workout or the next session on rest days.
+  Select another day from the weekly plan, or resume a workout in progress.
 - **Previous-session column.** Each set row shows what you did last time, and empty sets
   pre-fill with those numbers — usually you just confirm.
 - **Rest timer.** Completing a set starts a countdown automatically, using the rest length
@@ -48,7 +48,8 @@ the gym basement eats your signal. FitFlow is built the other way round.
 - **Mark a lift as "don't count".** Deload or technique work can be excluded from your
   stats without deleting it.
 - **Elapsed clock you can pause**, plus a running set and volume counter in the header.
-- **Finish screen** with session duration, total volume, and any personal records you set.
+- **Finish screen** with elapsed time, completed sets, volume, and records grouped by exercise.
+  Each new record includes the previous best and improvement when available.
 
 ### Programs
 
@@ -67,11 +68,11 @@ the gym basement eats your signal. FitFlow is built the other way round.
 
 ### Progress
 
-- **General progress** — a single index of how your strength compares to when you started,
-  plus a muscle-load heatmap showing what you have been hitting.
+- **General progress** compares strength with the start of the selected period.
+  The muscle heatmap shows training load over the last seven days.
 - **Per-exercise charts** — estimated 1RM and volume over time, with the underlying session
   history expandable underneath.
-- **Body-part breakdown** so you can spot the group you have been quietly neglecting.
+- **Body-part breakdown** with an interactive legend and individual exercise results.
 - **Selectable period** on every chart: 1, 2, 3, 6 months, or everything.
 
 ### Body and cardio
@@ -79,7 +80,7 @@ the gym basement eats your signal. FitFlow is built the other way round.
 - **Body measurements** — weight plus chest, waist, arms, thighs, and calves, each optional
   and backdatable, charted over time.
 - **Cardio log** — runs, rides, rowing, and elliptical with distance, duration, pace, and
-  average heart rate. Reachable at `/workout/cardio`.
+  average heart rate. Open **Cardio** from the Workout header.
 
 ### Everything else
 

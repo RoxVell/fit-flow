@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { CalendarDays, ChevronDown, Download, Pencil, Trash2 } from "lucide-react";
 import { useCompletedWorkoutLogs } from "@/lib/hooks/use-data";
@@ -31,11 +31,11 @@ import {
 } from "@/lib/workout/export-csv";
 import { buildWorkoutReport } from "@/lib/workout/analysis";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 8;
 const PREVIEW_LIMIT = 5;
 
 const WORKOUT_ROW_GRID =
-  "grid grid-cols-[4.25rem_minmax(0,1fr)_2.75rem_5.25rem_1rem] items-center gap-2";
+  "grid grid-cols-[3.9rem_minmax(0,1fr)_3.6rem_4.75rem_1rem] items-center gap-1.5 max-[400px]:grid-cols-[3.55rem_minmax(0,1fr)_3.25rem_4.2rem_0.85rem] max-[400px]:gap-1 max-[400px]:px-2 max-[400px]:text-xs";
 
 const EXPORT_PRESETS: WorkoutExportPreset[] = ["1m", "3m", "6m", "custom"];
 
@@ -60,7 +60,7 @@ function downloadExport(filename: string, content: string, format: "csv" | "json
 
 export function WorkoutHistory({ preview = false }: { preview?: boolean } = {}) {
   const t = useT();
-  const { formatShortDate } = useFormat();
+  const { formatShortDate, formatNumber, locale } = useFormat();
   const { getName } = useExerciseLookup();
   const [limit, setLimit] = useState(PAGE_SIZE);
   const logs = useCompletedWorkoutLogs(preview ? PREVIEW_LIMIT : limit + 1);
@@ -68,26 +68,8 @@ export function WorkoutHistory({ preview = false }: { preview?: boolean } = {}) 
   const [editingLog, setEditingLog] = useState<WorkoutLogEntity | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const sentinelRef = useRef<HTMLDivElement>(null);
-
+  const [exportOpen, setExportOpen] = useState(false);
   const hasMore = !preview && !!logs && logs.length > limit;
-
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el || !hasMore) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setLimit((n) => n + PAGE_SIZE);
-        }
-      },
-      { rootMargin: "120px" }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasMore, logs]);
 
   if (logs === undefined || logs.length === 0) {
     return <WorkoutHistoryPlaceholder loading={logs === undefined} preview={preview} />;
@@ -110,14 +92,24 @@ export function WorkoutHistory({ preview = false }: { preview?: boolean } = {}) 
 
   return (
     <>
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex items-center gap-2 p-4 pb-2">
+      <div className="panel overflow-hidden">
+        <div className="flex items-center gap-2 px-4 pt-3 pb-2 max-[380px]:px-2">
           <CalendarDays className="h-4 w-4 text-primary" />
           <h2 className="text-sm font-semibold">
             {preview ? t.dashboard.recentWorkouts : t.workout.historyTitle}
           </h2>
+          {!preview && (
+            <Button
+              variant="secondary"
+              className="ml-auto bg-brand-soft text-sm text-brand max-[380px]:text-xs"
+              aria-expanded={exportOpen}
+              onClick={() => setExportOpen(!exportOpen)}
+            >
+              {exportOpen ? t.workout.collapse : t.workout.exportButton}
+            </Button>
+          )}
         </div>
-        {!preview && <WorkoutExportControls />}
+        {exportOpen && <WorkoutExportControls />}
         <div
           className={cn(
             WORKOUT_ROW_GRID,
@@ -125,7 +117,7 @@ export function WorkoutHistory({ preview = false }: { preview?: boolean } = {}) 
           )}
         >
           <span>{t.dashboard.date}</span>
-          <span className="min-w-0 truncate">{t.dashboard.session}</span>
+          <span className="min-w-0 max-[360px]:text-[10px] max-[350px]:tracking-tighter">{t.dashboard.session}</span>
           <span className="text-right">{t.dashboard.time}</span>
           <span className="text-right">{t.dashboard.volume}</span>
           <span />
@@ -156,17 +148,17 @@ export function WorkoutHistory({ preview = false }: { preview?: boolean } = {}) 
                   <span className="truncate text-muted-foreground">
                     {formatShortDate(log.startedAt)}
                   </span>
-                  <span className="truncate font-medium">
+                  <span className="font-medium [overflow-wrap:anywhere]">
                     {log.sessionName || t.dashboard.workoutFallback}
                   </span>
-                  <span className="whitespace-nowrap text-right text-muted-foreground">
+                  <span className="text-right leading-tight text-muted-foreground">
                     {duration != null
-                      ? formatDuration(duration)
+                      ? formatDuration(duration, locale)
                       : t.common.emDash}
                   </span>
-                  <span className="whitespace-nowrap text-right font-medium tabular-nums">
+                  <span className="text-right leading-tight font-medium tabular-nums [overflow-wrap:anywhere]">
                     {totalVolume > 0
-                      ? `${Math.round(totalVolume)} ${t.dashboard.kg}`
+                      ? `${formatNumber(totalVolume)} ${t.dashboard.kg}`
                       : t.common.emDash}
                   </span>
                   <ChevronDown
@@ -216,11 +208,11 @@ export function WorkoutHistory({ preview = false }: { preview?: boolean } = {}) 
                                   key={set.id}
                                   className="grid grid-cols-[auto_1fr] gap-2 text-xs text-muted-foreground"
                                 >
-                                  <span className="w-4 text-right tabular-nums text-muted-foreground/40">
+                                  <span className="w-4 text-right tabular-nums text-muted-foreground">
                                     {index + 1}
                                   </span>
                                   <span className="tabular-nums text-foreground">
-                                    {set.weight} {t.dashboard.kg} ×{" "}
+                                    {formatNumber(set.weight)} {t.dashboard.kg} ×{" "}
                                     {set.reps}
                                   </span>
                                 </div>
@@ -270,8 +262,10 @@ export function WorkoutHistory({ preview = false }: { preview?: boolean } = {}) 
             </Link>
           </div>
         ) : hasMore ? (
-          <div ref={sentinelRef} className="px-4 py-3">
-            <Skeleton className="h-8 w-full rounded-lg" />
+          <div className="border-t px-4 py-3">
+            <Button className="h-10 w-full bg-brand-soft text-brand" variant="secondary" onClick={() => setLimit(limit + PAGE_SIZE)}>
+              {t.workout.showMore}
+            </Button>
           </div>
         ) : null}
       </div>
@@ -390,25 +384,27 @@ function WorkoutExportControls() {
         </p>
         <SegmentedTabs
           variant="card"
-          className="w-full"
+          className="w-full justify-between max-[365px]:grid max-[365px]:grid-cols-2"
           ariaLabel={t.workout.exportPeriod}
           truncate={false}
+          equalWidth={false}
           items={EXPORT_PRESETS.map((preset) => ({
             value: preset,
             label: t.workout.exportPresets[preset],
           }))}
           value={exportPreset}
           onChange={handlePresetChange}
-          buttonClassName="px-2 py-1.5 text-xs"
+          buttonClassName="px-1.5 py-1.5 text-xs max-[405px]:px-1 max-[405px]:text-[11px]"
         />
         {exportPreset === "custom" && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 max-[345px]:grid-cols-1">
             {(["from", "to"] as const).map((bound) => (
               <div key={bound} className="space-y-1">
                 <label htmlFor={`export-${bound}`} className="text-xs text-muted-foreground">
                   {bound === "from" ? t.workout.exportFrom : t.workout.exportTo}
                 </label>
                 <DatePicker
+                  compact
                   id={`export-${bound}`}
                   value={range[bound]}
                   locale={locale}

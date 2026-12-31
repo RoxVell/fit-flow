@@ -23,6 +23,7 @@ interface DatePickerProps {
   placeholder?: string;
   className?: string;
   disabled?: boolean;
+  compact?: boolean;
 }
 
 export function DatePicker({
@@ -33,6 +34,7 @@ export function DatePicker({
   placeholder,
   className,
   disabled,
+  compact = false,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const dateFnsLocale = DATE_FNS_LOCALE[locale];
@@ -40,7 +42,7 @@ export function DatePicker({
   // server and hydration text identical, then format the client's value.
   const label = useHydrated()
     ? value.toLocaleDateString(locale === "ru" ? "ru-RU" : "en-US", {
-        weekday: "short", month: "short", day: "numeric", year: "numeric",
+        weekday: compact ? undefined : "short", month: compact ? "2-digit" : "short", day: compact ? "2-digit" : "numeric", year: "numeric",
       })
     : placeholder ?? "\u00a0";
 
@@ -51,11 +53,12 @@ export function DatePicker({
         disabled={disabled}
         className={cn(
           "flex h-10 w-full items-center justify-between rounded-lg border-0 bg-muted/50 px-3 text-sm font-normal transition-colors hover:bg-muted/70 disabled:opacity-50",
+          compact && "gap-1 px-2 text-xs tabular-nums",
           className
         )}
       >
-        <span>{label}</span>
-        <CalendarIcon className="size-4 text-muted-foreground" />
+        <span className="whitespace-nowrap">{label}</span>
+        <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar

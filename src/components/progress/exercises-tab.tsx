@@ -63,24 +63,24 @@ export function ExercisesTab() {
         <button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-accent/50 active:bg-accent/80"
+          className="flex w-full items-center gap-3 panel p-3 text-left transition-colors hover:bg-accent/50 active:bg-accent/80"
         >
           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-muted">
             <ExerciseThumbnail
               src={selectedExercise?.imageUrl ?? null}
-              alt={selectedExercise?.name ?? ""}
+              alt=""
             />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">
+            <p className="text-sm font-medium [overflow-wrap:anywhere]">
               {selectedExercise?.name ?? "…"}
             </p>
           </div>
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
         </button>
-      ) : (
-        <div className="rounded-xl border bg-card p-4 text-center text-sm text-muted-foreground">
-          {t.progress.noData}
+      ) : usedExerciseIds && (
+        <div className="panel p-4 text-center text-sm text-muted-foreground">
+          {t.progress.exerciseEmpty}
         </div>
       )}
 
@@ -120,9 +120,9 @@ function ExerciseProgressChart({
   onPeriodChange: (period: ChartPeriod) => void;
 }) {
   const t = useT();
-  const { formatShortDate } = useFormat();
+  const { formatShortDate, formatNumber } = useFormat();
   const periods = useChartPeriods();
-  const unit = t.workout.kg;
+  const unit = t.dashboard.kg;
   const chartData = useMemo(() => {
     if (!history) return undefined;
 
@@ -144,56 +144,49 @@ function ExerciseProgressChart({
   const yDomain = values.length ? computeFocusDomain(values) : undefined;
   const periodChange = computePeriodChange(values);
 
+  const metric = chartType === "1rm" ? t.progress.estimatedMax : t.progress.exerciseVolume;
+
   return (
     <Card>
-      <CardHeader className="space-y-2 pb-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <CardTitle className="text-sm font-medium">
-              {t.progress.exerciseProgress}
-            </CardTitle>
-            {periodChange ? (
-              <PeriodChangeIndicator
-                change={periodChange}
-                unit={unit}
-                className="mt-1"
-              />
-            ) : null}
-          </div>
-          <ChartPeriodSelector
-            period={period}
-            onChange={onPeriodChange}
-            labels={periods}
-          />
+      <CardHeader className="gap-2 max-[380px]:px-3">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <CardTitle className="text-sm font-medium max-[405px]:text-xs">{metric}</CardTitle>
+          <ChartPeriodSelector period={period} onChange={onPeriodChange} labels={periods} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {periodChange && <PeriodChangeIndicator change={periodChange} unit={unit} />}
+          <Tabs
+            className="ml-auto"
+            value={chartType}
+            onValueChange={(v) => onChartTypeChange(v as typeof chartType)}
+          >
+            <TabsList className="group-data-horizontal/tabs:h-9">
+              <TabsTrigger value="1rm" className="px-2 text-xs data-active:bg-card">
+                {t.progress.shortMax}
+              </TabsTrigger>
+              <TabsTrigger value="volume" className="px-2 text-xs data-active:bg-card">
+                {t.progress.chartVolume}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
       </CardHeader>
-      <CardContent>
-        <Tabs
-          value={chartType}
-          onValueChange={(v) => onChartTypeChange(v as typeof chartType)}
-        >
-          <TabsList className="mb-3">
-            <TabsTrigger value="1rm" className="text-xs">
-              {t.dashboard.prE1rm}
-            </TabsTrigger>
-            <TabsTrigger value="volume" className="text-xs">
-              {t.progress.chartVolume}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+      <CardContent className="max-[380px]:px-3">
         <div className="h-48 outline-none">
           {chartData && chartData.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chartData} margin={{ top: 5, right: 0, left: -15, bottom: 5 }}>
-                <CartesianGrid {...chartGridProps} />
+              <ComposedChart data={chartData} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
+                <CartesianGrid {...chartGridProps} vertical={false} />
                 <XAxis dataKey="date" {...chartAxisProps} />
-                <YAxis {...chartAxisProps} domain={yDomain} />
+                <YAxis {...chartAxisProps} width="auto" domain={yDomain} tickFormatter={formatNumber} />
                 <Tooltip
                   {...chartTooltipProps}
+                  formatter={(value) => [`${formatNumber(Number(value))} ${unit}`, metric]}
                   cursor={chartType === "volume" ? { fill: "var(--color-muted)" } : chartTooltipProps.cursor}
                 />
                 {chartType === "1rm" ? (
                   <Line
+                    isAnimationActive={false}
                     type="monotone"
                     dataKey="estimated1RM"
                     stroke="var(--color-primary)"
@@ -201,13 +194,13 @@ function ExerciseProgressChart({
                     dot={{ fill: "var(--color-primary)", r: 3 }}
                   />
                 ) : (
-                  <Bar dataKey="volume" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
+                  <Bar isAnimationActive={false} maxBarSize={56} dataKey="volume" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
                 )}
               </ComposedChart>
             </ResponsiveContainer>
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              {t.progress.noData}
+              {t.progress.periodEmpty}
             </div>
           )}
         </div>

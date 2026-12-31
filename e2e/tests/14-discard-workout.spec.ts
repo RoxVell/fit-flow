@@ -43,7 +43,7 @@ test("cancelling the finish dialog leaves the workout running", async ({ page })
   await page.getByRole("button", { name: /^Finish$/i }).first().click();
   await expect(page.getByText(/no completed sets/i)).toBeVisible();
 
-  await page.getByRole("button", { name: /^Cancel$/i }).click();
+  await page.getByRole("button", { name: /^Continue workout$/i }).click();
 
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page).toHaveURL(/\/workout\/active/);

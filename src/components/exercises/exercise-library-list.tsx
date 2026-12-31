@@ -2,10 +2,10 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Dumbbell, Search } from "lucide-react";
+import { Dumbbell } from "lucide-react";
 import { ExercisePickerRow } from "@/components/exercises/exercise-picker-row";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+import { ExerciseSearch } from "./exercise-search";
+import { cn } from "@/lib/utils";
 import { ExerciseDetailSheet } from "@/components/exercises/exercise-detail-sheet";
 import { useSortedExerciseLibrary } from "@/lib/hooks/use-sorted-exercise-library";
 import { pickLocalized } from "@/lib/exercises/locale";
@@ -56,7 +56,8 @@ export function ExerciseLibraryList() {
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 64,
+    estimateSize: () => 74,
+    getItemKey: (index) => items[index].id,
     gap: 4,
     overscan: 6,
   });
@@ -69,46 +70,39 @@ export function ExerciseLibraryList() {
   return (
     <>
       <div className="px-4 pb-2 mb-2 space-y-3 shrink-0">
-        <p className="text-xs text-muted-foreground">
+        <p role="status" className="text-xs text-muted-foreground">
           {loading ? ui.loading : ui.exerciseCount(items.length)}
         </p>
 
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder={ui.searchPlaceholder}
-            className="pl-9 text-sm"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+        <ExerciseSearch value={search} onChange={(query) => {
+          setSearch(query);
+          parentRef.current?.scrollTo(0, 0);
+        }} />
 
-        <div className="overflow-x-auto">
-          <div className="flex gap-2 pb-1">
-            <Badge
-              variant={!bodyPart ? "default" : "outline"}
-              className="cursor-pointer shrink-0"
-              onClick={() => setBodyPart(null)}
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {[null, ...BODY_PARTS].map((bp) => (
+            <button
+              type="button"
+              key={bp ?? "all"}
+              aria-pressed={bodyPart === bp}
+              className={cn(
+                "shrink-0 rounded-lg border px-2 py-1 text-xs font-medium",
+                bodyPart === bp && "border-transparent bg-action text-primary-foreground"
+              )}
+              onClick={() => {
+                setBodyPart(bodyPart === bp ? null : bp);
+                parentRef.current?.scrollTo(0, 0);
+              }}
             >
-              {ui.all}
-            </Badge>
-            {BODY_PARTS.map((bp) => (
-              <Badge
-                key={bp}
-                variant={bodyPart === bp ? "default" : "outline"}
-                className="cursor-pointer shrink-0"
-                onClick={() => setBodyPart(bodyPart === bp ? null : bp)}
-              >
-                {labelFor(BODY_PART_LABELS, bp, locale)}
-              </Badge>
-            ))}
-          </div>
+              {bp === null ? ui.all : labelFor(BODY_PART_LABELS, bp, locale)}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div ref={parentRef} className="flex-1 overflow-y-auto px-4 pt-1 pb-24 min-h-0">
+      <div ref={parentRef} className="flex-1 overflow-y-auto px-4 pt-1 pb-4 min-h-0">
         {loading ? (
-          <div className="overflow-hidden rounded-xl border bg-card">
+          <div className="panel overflow-hidden">
             <div className="space-y-0 divide-y divide-border">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="h-14 animate-pulse bg-muted/40" />
@@ -121,7 +115,7 @@ export function ExerciseLibraryList() {
             <p className="text-sm">{ui.noResults}</p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border bg-card divide-y divide-border">
+          <div role="list" aria-label={ui.exercises} className="panel overflow-hidden">
             <div
               style={{ height: `${virtualizer.getTotalSize()}px` }}
               className="relative w-full"
@@ -132,6 +126,7 @@ export function ExerciseLibraryList() {
                 const count = usageCounts?.get(ex.id) ?? 0;
                 return (
                   <div
+                    role="listitem"
                     key={ex.id}
                     data-index={virtualRow.index}
                     ref={virtualizer.measureElement}
@@ -171,4 +166,4 @@ export function ExerciseLibraryList() {
     </>
   );
 }
-
+

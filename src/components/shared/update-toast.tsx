@@ -14,9 +14,9 @@ export function UpdateToast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-32 left-1/2 z-50 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm rounded-xl border bg-background/95 backdrop-blur shadow-lg p-3 flex items-center gap-3"
+      className="flex items-center gap-3 rounded-2xl border bg-card p-3 shadow-lg"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
         <RefreshCw className={`h-5 w-5 ${applying ? "animate-spin" : ""}`} />
       </div>
       <div className="flex-1 min-w-0">
@@ -28,7 +28,7 @@ export function UpdateToast() {
       <Button
         size="sm"
         onClick={() => void applyUpdate()}
-        className="shrink-0"
+        className="h-8 shrink-0 text-xs"
         disabled={applying}
       >
         {applying ? t.pwa.updating : t.pwa.reload}

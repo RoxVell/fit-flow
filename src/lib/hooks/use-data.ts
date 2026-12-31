@@ -17,7 +17,7 @@ import {
 import type { MuscleWeights } from "@/lib/exercises/types";
 import {
   buildDailyBodyViews,
-  getWeightTrendFromDailyViews,
+  getRecentWeights,
 } from "@/lib/body-measurements/daily-view";
 import { attachExercises } from "@/lib/repositories/exercises";
 import { derivePersonalRecords } from "@/lib/workout/personal-records";
@@ -179,13 +179,9 @@ function buildWeeklyHeatmap(
   return heatmap;
 }
 
-export function useWeightSummary() {
+export function useRecentWeights() {
   const dailyViews = useDailyBodyViews();
-  return useMemo(() => {
-    if (!dailyViews) return undefined;
-    const summary = getWeightTrendFromDailyViews(dailyViews);
-    return { ...summary, hasWeightHistory: summary.currentWeight !== null };
-  }, [dailyViews]);
+  return useMemo(() => dailyViews && getRecentWeights(dailyViews), [dailyViews]);
 }
 
 export function useWeeklyMuscleLoad() {

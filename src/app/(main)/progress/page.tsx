@@ -26,8 +26,8 @@ function ProgressPageInner() {
   ];
 
   return (
-    <div className="px-4 pb-24 pt-[calc(env(safe-area-inset-top)+1rem)]">
-      <h1 className="text-2xl font-bold mb-3">{t.progress.title}</h1>
+    <div className="app-page">
+      <h1 className="page-title">{t.progress.title}</h1>
       <SegmentedTabs
         selectionMode="tabs"
         items={tabs}
@@ -35,7 +35,6 @@ function ProgressPageInner() {
         onChange={setActiveTab}
         ariaLabel={t.progress.title}
         truncate={false}
-        className="mb-4"
       />
       {activeTab === "general" && <GeneralTab />}
       {activeTab === "exercises" && <ExercisesTab />}

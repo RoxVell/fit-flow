@@ -25,14 +25,10 @@ test("locale persists across SPA navigation, not just reload", async ({ page }) 
   await page.getByRole("button", { name: /^RU$/i }).click();
   await expect(page.getByRole("heading", { name: /Настройки/i })).toBeVisible();
 
-  // Navigate to the dashboard via the bottom nav — the locale should
-  // already be in the React tree (the cookie was set in the same tick),
-  // and the dashboard heading should be "Главная", not "Dashboard".
+  // The greeting and bottom navigation should both reflect the new locale.
   await page.getByRole("navigation").getByRole("link", { name: /Главная/i }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  // Dashboard greeting: "Готов жать, Anton?" or similar — the "Anton"
-  // part is what we anchor on since the greeting text varies by day.
-  await expect(page.getByText(/Anton/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Привет, Антон!" })).toBeVisible();
 
   // Navigate again to a different tab to confirm the locale sticks.
   await page

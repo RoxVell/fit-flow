@@ -3,33 +3,36 @@ import { useT } from "@/lib/i18n/use-t";
 
 interface FormHeaderProps {
   title: string;
+  iconsOnly?: boolean;
   saveLabel: string;
   disabled: boolean;
   onSave: () => void;
   onBack: () => void;
 }
 
-export function FormHeader({ title, saveLabel, disabled, onSave, onBack }: FormHeaderProps) {
+export function FormHeader({ title, saveLabel, disabled, onSave, onBack, iconsOnly = false }: FormHeaderProps) {
   const t = useT();
   return (
-    <div className="flex items-center justify-between border-b bg-background/60 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <div className="grid min-h-13 shrink-0 grid-cols-[1fr_auto_1fr] items-center border-b bg-card/90 px-2 pt-[env(safe-area-inset-top)] backdrop-blur">
       <button
         type="button"
         onClick={onBack}
-        className="flex items-center gap-1 text-sm text-muted-foreground transition-colors active:text-foreground"
+        aria-label={t.programs.back}
+        className="flex h-10 min-w-10 items-center justify-center gap-1 justify-self-start text-sm text-muted-foreground transition-colors active:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" />
-        {t.programs.back}
+        <ArrowLeft className="size-5 shrink-0" />
+        {!iconsOnly && <span className="max-[405px]:hidden">{t.programs.back}</span>}
       </button>
-      <h1 className="text-base font-semibold">{title}</h1>
+      <h1 className="text-center text-base font-semibold max-[380px]:text-sm">{title}</h1>
       <button
         type="button"
         onClick={onSave}
+        aria-label={saveLabel}
         disabled={disabled}
-        className="flex items-center gap-1 text-sm font-semibold text-primary transition-colors disabled:text-muted-foreground/30"
+        className="flex h-10 min-w-10 items-center justify-center gap-1 justify-self-end text-sm font-semibold text-brand disabled:text-muted-foreground/50"
       >
-        <Check className="h-4 w-4" />
-        {saveLabel}
+        <Check className="size-5 shrink-0" />
+        {!iconsOnly && <span className="max-[405px]:hidden">{saveLabel}</span>}
       </button>
     </div>
   );

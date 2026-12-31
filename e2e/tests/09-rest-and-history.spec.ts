@@ -17,7 +17,7 @@ test("exercises tab renders the library inside a shared card container", async (
   await page.goto("/programs/library");
   await page.getByRole("tab", { name: /^exercises$/i }).click();
 
-  const card = page.locator(".rounded-xl.border.bg-card").first();
+  const card = page.getByRole("list", { name: "Exercises" });
   await expect(card).toBeVisible();
   await expect(card.getByPlaceholder(/search/i)).toHaveCount(0);
   await expect(card.locator("button").first()).toBeVisible();
@@ -30,6 +30,7 @@ test("active workout opens exercise history sheet from the exercise name", async
 
   const exerciseName = page.locator("button.underline").first();
   await expect(exerciseName).toBeVisible({ timeout: 10_000 });
+  await expect(exerciseName).toHaveCSS("text-decoration-style", "dashed");
   const exerciseLabel = (await exerciseName.textContent())?.trim() ?? "";
   expect(exerciseLabel.length).toBeGreaterThan(0);
   await exerciseName.click();

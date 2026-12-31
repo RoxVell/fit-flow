@@ -20,8 +20,8 @@ export interface SegmentedTabItem<T extends string> {
 
 const variantStyles = {
   muted: {
-    container: "bg-muted/70",
-    pill: "bg-background shadow-sm ring-1 ring-foreground/5 dark:bg-card",
+    container: "bg-track",
+    pill: "bg-card shadow-sm ring-1 ring-foreground/5",
   },
   card: {
     container: "border bg-muted/50",
@@ -99,7 +99,7 @@ export function SegmentedTabs<T extends string>({
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
       className={cn(
-        "flex rounded-xl p-1",
+        "flex rounded-2xl p-1",
         !truncate && "min-w-min",
         styles.container,
         className
@@ -125,11 +125,11 @@ export function SegmentedTabs<T extends string>({
               : { "aria-pressed": isActive })}
             onClick={() => onChange(item.value)}
             className={cn(
-              "relative flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              "relative flex items-center justify-center gap-1.5 rounded-xl px-1.5 py-2 text-sm max-[380px]:text-xs font-medium transition-colors",
               equalWidth ? "flex-1" : "shrink-0",
               truncate ? "min-w-0" : "min-w-min whitespace-nowrap",
               isActive
-                ? "text-foreground"
+                ? "font-semibold text-brand"
                 : "text-muted-foreground hover:text-foreground",
               buttonClassName
             )}
@@ -138,7 +138,7 @@ export function SegmentedTabs<T extends string>({
               <m.span
                 layoutId={layoutId}
                 transition={{ type: "spring", stiffness: 500, damping: 40 }}
-                className={cn("absolute inset-0 rounded-lg", styles.pill)}
+                className={cn("absolute inset-0 rounded-xl", styles.pill)}
               />
             )}
             <span
@@ -147,7 +147,7 @@ export function SegmentedTabs<T extends string>({
                 truncate ? "min-w-0" : "min-w-min"
               )}
             >
-              {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />}
+              {Icon && <Icon className={cn("size-4 shrink-0", item.label && "max-[365px]:hidden")} aria-hidden />}
               <span className={cn(truncate && "truncate")}>{item.label}</span>
             </span>
           </button>

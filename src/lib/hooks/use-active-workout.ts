@@ -22,6 +22,7 @@ import type {
   LoggedExercise,
   LoggedSet,
   PersonalRecord,
+  WorkoutLogEntity,
 } from "@/lib/db/types";
 
 export function updateLoggedSet(
@@ -67,13 +68,9 @@ export function useActiveWorkout(
   const activeWorkoutId = draft?.activeWorkoutId ?? null;
 
   const [showConfirmFinish, setShowConfirmFinish] = useState(false);
-  const [showTriumph, setShowTriumph] = useState(false);
   const [newRecords, setNewRecords] = useState<PersonalRecord[]>([]);
   const [previousRecords, setPreviousRecords] = useState<PersonalRecord[]>([]);
-  const [triumphData, setTriumphData] = useState<{
-    volume: number;
-    minutes: number;
-  } | null>(null);
+  const [finishedLog, setFinishedLog] = useState<WorkoutLogEntity | null>(null);
   const [lastActiveExerciseId, setLastActiveExerciseId] = useState<string | null>(null);
   const [isAbandoning, setIsAbandoning] = useState(false);
   const hasFinishedRef = useRef(false);
@@ -91,10 +88,10 @@ export function useActiveWorkout(
 
   useEffect(() => {
     if (draft === undefined) return;
-    if (hasFinishedRef.current || showTriumph || isAbandoning) return;
+    if (hasFinishedRef.current || finishedLog || isAbandoning) return;
     if (draft?.activeWorkoutId) return;
     router.replace("/workout");
-  }, [draft, router, showTriumph, isAbandoning]);
+  }, [draft, router, finishedLog, isAbandoning]);
 
   const previousSetsMap = useMemo(() => {
     return buildPreviousSetsMap(exercises, workoutLogs ?? []);
@@ -153,11 +150,7 @@ export function useActiveWorkout(
         setPreviousRecords(records.filter((record) => record.workoutLogId !== createdLog.id));
         setNewRecords(records.filter((record) => record.workoutLogId === createdLog.id));
         restStore.stopRestTimer();
-        setTriumphData({
-          volume: volume(createdLog.exercises.flatMap((exercise) => exercise.sets.filter((set) => set.completed))),
-          minutes: Math.floor((createdLog.durationSeconds ?? elapsed) / 60),
-        });
-        setShowTriumph(true);
+        setFinishedLog(createdLog);
       } catch (err) {
         console.warn("[finishWorkout] save failed", err);
         hasFinishedRef.current = false;
@@ -180,7 +173,7 @@ export function useActiveWorkout(
   };
 
   const handleCloseTriumph = () => {
-    setShowTriumph(false);
+    setFinishedLog(null);
     router.replace("/dashboard");
   };
 
@@ -303,12 +296,11 @@ export function useActiveWorkout(
     showConfirmFinish,
     setShowConfirmFinish,
     abandonWorkout,
-    showTriumph,
+    finishedLog,
     isAbandoning,
     newRecords,
     previousRecords,
     programId: program?.id,
-    triumphData,
     handleCloseTriumph,
     toggleSetCompleted,
     addExercise,

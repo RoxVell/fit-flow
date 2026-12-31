@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingRow } from "./setting-row";
 import { WifiOff } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
 import { useOfflineStatus } from "@/lib/hooks/use-offline-status";
@@ -20,19 +21,9 @@ export function OfflineStatusRow() {
     status.readiness === "ready" || status.readiness === "partial";
 
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-      <span className="flex items-center gap-3 text-base font-medium">
-        <WifiOff className="h-5 w-5 text-foreground/70" />
-        {t.settings.offlineStatus}
-      </span>
-      <span className="text-right text-sm text-muted-foreground">
-        <span
-          className={
-            status.readiness === "ready" ? "text-green-600 dark:text-green-500" : undefined
-          }
-        >
-          {label}
-        </span>
+    <SettingRow icon={WifiOff} label={t.settings.offlineStatus}>
+      <div className="max-w-[45vw]">
+        <span className={status.readiness === "ready" ? "text-success" : undefined}>{label}</span>
         {showDetails && (
           <span className="block text-xs">
             {t.settings.offlineDetails(
@@ -45,7 +36,7 @@ export function OfflineStatusRow() {
         {status.updateWaiting && (
           <span className="block text-xs">{t.settings.offlineUpdateWaiting}</span>
         )}
-      </span>
-    </div>
+      </div>
+    </SettingRow>
   );
 }

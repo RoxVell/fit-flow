@@ -50,6 +50,17 @@ test("a workout started offline retains its draft and completed history after re
   await startWorkout(page);
   await logFirstSet(page, "72.5", "9");
 
+  // A persistent offline notice must leave the rest timer reachable.
+  const banner = page.getByRole("status").filter({ hasText: /offline/i });
+  const skip = page.getByRole("button", { name: "Skip rest" });
+  await expect(banner).toBeVisible();
+  await expect(skip).toBeInViewport();
+  await expect.poll(async () => {
+    const [timer, notice] = await Promise.all([skip.boundingBox(), banner.boundingBox()]);
+    return timer && notice && timer.y + timer.height <= notice.y;
+  }).toBe(true);
+  await skip.click();
+
   await page.reload();
   await expect(page.getByRole("textbox", { name: /set 1 weight/i }).first()).toHaveValue("72.5");
   await expect(page.getByRole("spinbutton", { name: /set 1 reps/i }).first()).toHaveValue("9");
@@ -63,10 +74,12 @@ test("a workout started offline retains its draft and completed history after re
 
   await finishWorkout(page);
   await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto("/workout?tab=history");
   await page.reload();
   await expect(page.getByRole("tab", { name: "History", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText(/no completed workouts yet/i)).toHaveCount(0);
+  await page.getByRole("button", { name: "Export", exact: true }).click();
   const downloadReady = page.waitForEvent("download");
   await page.getByRole("button", { name: /export json/i }).click();
   const download = await downloadReady;
@@ -97,4 +110,17 @@ test("activating a waiting service worker preserves the active workout draft", a
   await page.reload();
   await expect(page.getByRole("spinbutton", { name: /set 1 reps/i }).first()).toHaveValue("7");
   await expect(page.getByRole("button", { name: /complete set 1/i }).first()).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the localized fallback returns to the previous cached page without a connection", async ({ page, context }) => {
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "RU", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Настройки" })).toBeVisible();
+  await context.setOffline(true);
+  await page.evaluate(() => window.location.assign("/uncached-page"));
+  await expect(page.getByRole("heading", { name: "Вы офлайн" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ждём подключения…" })).toBeDisabled();
+  await page.getByRole("link", { name: "Назад" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole("heading", { name: "Настройки" })).toBeVisible();
 });

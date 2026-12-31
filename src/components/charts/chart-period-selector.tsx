@@ -28,8 +28,8 @@ export function ChartPeriodSelector({
       ariaLabel={t.progress.periodSelector}
       equalWidth={false}
       truncate={false}
-      className={cn("shrink-0", className)}
-      buttonClassName="px-2 py-1 text-xs"
+      className={cn("shrink-0 rounded-2xl p-1", className)}
+      buttonClassName="min-h-6 px-2 py-0.5 text-xs max-[405px]:px-1.5 max-[370px]:px-1"
     />
   );
 }

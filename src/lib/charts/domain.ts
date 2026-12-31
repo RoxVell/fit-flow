@@ -50,14 +50,3 @@ export function computePeriodChange(values: number[]): PeriodChange | null {
 
   return { absolute, percent };
 }
-
-export function formatPeriodChange(
-  change: PeriodChange,
-  unit: string
-): { absoluteLabel: string; percentLabel: string } {
-  const sign = (n: number) => (n > 0 ? "+" : n < 0 ? "" : "");
-  return {
-    absoluteLabel: `${sign(change.absolute)}${change.absolute} ${unit}`,
-    percentLabel: `${sign(change.percent)}${change.percent}%`,
-  };
-}

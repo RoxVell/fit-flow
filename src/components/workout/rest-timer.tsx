@@ -35,9 +35,9 @@ export function RestTimer() {
       initial={{ y: 50, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       exit={{ y: 50, opacity: 0 }}
-      className="fixed bottom-[calc(env(safe-area-inset-bottom)+4rem+0.75rem)] left-1/2 z-50 w-full max-w-lg -translate-x-1/2 px-4"
+      className="sticky bottom-0 z-30 w-full bg-linear-to-t from-background from-10% to-transparent to-60% px-4 pb-1.5"
     >
-      <div className="flex items-center gap-3 rounded-xl bg-card/80 backdrop-blur px-4 py-2 shadow-lg border">
+      <div className="flex items-center gap-3 rounded-2xl border bg-card/95 px-4 py-2 shadow-lg backdrop-blur">
         <div className="relative flex items-center justify-center shrink-0">
           <CircularProgress progress={progress} />
           <span className="absolute text-lg font-bold tabular-nums">
@@ -48,7 +48,7 @@ export function RestTimer() {
           {t.workout.restTimer}
         </span>
         <div className="flex-1" />
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={stopRestTimer} aria-label={t.workout.stopRestTimer}>
+        <Button variant="ghost" size="icon" className="size-10" onClick={stopRestTimer} aria-label={t.workout.stopRestTimer}>
           <SkipForward className="h-4 w-4" />
         </Button>
       </div>

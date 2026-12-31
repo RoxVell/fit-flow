@@ -35,51 +35,17 @@ import { BODY_PART_LABELS, labelFor } from "@/lib/exercises/labels";
 import type { BodyPart } from "@/lib/exercises/types";
 import { useT } from "@/lib/i18n/use-t";
 import { useFormat } from "@/lib/i18n/use-format";
-import { useLocale } from "@/lib/i18n/locale-context";
 import { cn } from "@/lib/utils";
 
-function formatChange(value: number): string {
-  const sign = value > 0 ? "+" : "";
-  return `${sign}${value}%`;
-}
-
 function ChangeBadge({ value }: { value: number }) {
-  const isPositive = value > 0;
-  const isNegative = value < 0;
-
+  const { formatNumber } = useFormat();
   return (
-    <span
-      className={cn(
-        "text-xs font-medium tabular-nums",
-        isPositive && "text-green-500",
-        isNegative && "text-red-500",
-        !isPositive && !isNegative && "text-muted-foreground"
-      )}
-    >
-      {formatChange(value)}
+    <span className={cn(
+      "text-right text-xs font-medium whitespace-nowrap tabular-nums",
+      value > 0 ? "text-success" : value < 0 ? "text-destructive" : "text-muted-foreground"
+    )}>
+      {value > 0 ? "+" : ""}{formatNumber(value)}%
     </span>
-  );
-}
-
-function ExerciseProgressRow({
-  name,
-  current,
-  change,
-}: {
-  name: string;
-  current: number | null;
-  change: ExerciseProgressSummary["change"];
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm">
-      <span className="min-w-0 truncate text-muted-foreground">{name}</span>
-      <div className="flex shrink-0 items-baseline gap-1.5">
-        {current !== null ? (
-          <span className="font-medium tabular-nums">{Math.round(current * 10) / 10}%</span>
-        ) : null}
-        {change ? <ChangeBadge value={change.percent} /> : null}
-      </div>
-    </div>
   );
 }
 
@@ -89,8 +55,7 @@ export function BodyPartProgressChart() {
   const [period, setPeriod] = useState<ChartPeriod>(DEFAULT_CHART_PERIOD);
   const [expandedBodyPart, setExpandedBodyPart] = useState<BodyPart | null>(null);
   const t = useT();
-  const locale = useLocale();
-  const { formatShortDate } = useFormat();
+  const { formatShortDate, formatNumber, locale } = useFormat();
   const periods = useChartPeriods();
 
   const chartModel = useMemo(() => {
@@ -108,17 +73,14 @@ export function BodyPartProgressChart() {
     if (sortedWeeks.length < 2) return null;
 
     const filteredWeeks = filterWeeksByPeriod(sortedWeeks, period);
-    if (filteredWeeks.length < 2) return null;
-
-    const baseline = buildPerExerciseBaseline(sortedWeeks);
+    // Use the same first week for the line and each exercise shown beneath it.
+    const baseline = buildPerExerciseBaseline(filteredWeeks);
     const series = computeBodyPartProgressSeries(
       filteredWeeks,
       baseline,
       exerciseBodyPart,
       formatShortDate
     );
-
-    if (series.bodyParts.length === 0) return null;
 
     const exerciseSummaries = new Map<BodyPart, ExerciseProgressSummary[]>();
     for (const bodyPart of series.bodyParts) {
@@ -157,125 +119,133 @@ export function BodyPartProgressChart() {
   const { chartData, bodyParts, bodyPartChartChanges, exerciseSummaries, exerciseNames } =
     chartModel;
 
+  const selected = expandedBodyPart && bodyParts.includes(expandedBodyPart) ? expandedBodyPart : null;
   const toggleBodyPart = (bodyPart: BodyPart) => {
     setExpandedBodyPart((current) => (current === bodyPart ? null : bodyPart));
   };
 
   return (
-    <div className="rounded-xl border bg-card p-4">
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-sm font-heading font-medium">{t.progress.bodyPartProgress}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t.progress.bodyPartChartHint}</p>
-        </div>
+    <section aria-label={t.progress.bodyPartProgress} className="panel p-4 max-[380px]:p-3">
+      <div className="mb-1 flex flex-wrap items-start justify-between gap-1">
+        <h2 className="flex-1 basis-28 text-sm font-medium">{t.progress.bodyPartProgress}</h2>
         <ChartPeriodSelector period={period} onChange={setPeriod} labels={periods} />
       </div>
-
-      <div className="h-52 outline-none">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData} margin={{ top: 5, right: 0, left: -20, bottom: 5 }}>
-            <CartesianGrid {...chartGridProps} vertical={false} />
-            <XAxis
-              dataKey="week"
-              {...chartAxisProps}
-            />
-            <YAxis
-              {...chartAxisProps}
-              domain={yDomain}
-              tickFormatter={(v) => `${v}%`}
-            />
-            <Tooltip
-              {...chartTooltipProps}
-              formatter={(value, name) => [
-                `${value}%`,
-                labelFor(BODY_PART_LABELS, String(name), locale),
-              ]}
-            />
-            {bodyParts.map((bodyPart) => (
-              <Line
-                key={bodyPart}
-                type="monotone"
-                dataKey={bodyPart}
-                stroke={BODY_PART_CHART_COLORS[bodyPart]}
-                strokeWidth={expandedBodyPart === bodyPart ? 2.5 : 2}
-                dot={false}
-                connectNulls
-                hide={expandedBodyPart !== null && expandedBodyPart !== bodyPart}
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
-        {bodyParts.map((bodyPart) => (
-          <div key={bodyPart} className="flex items-center gap-1.5">
-            <span
-              className="h-2.5 w-2.5 shrink-0 rounded-sm"
-              style={{ backgroundColor: BODY_PART_CHART_COLORS[bodyPart] }}
-            />
-            <span className="text-xs text-muted-foreground">
-              {labelFor(BODY_PART_LABELS, bodyPart, locale)}
-            </span>
+      {!bodyParts.length ? (
+        <p className="py-5 text-center text-sm text-muted-foreground">{t.progress.periodEmpty}</p>
+      ) : (
+        <>
+          <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <p>{t.progress.bodyPartChartHint}</p>
+            {!selected && <p className="text-right">{t.progress.chooseBodyPart}</p>}
           </div>
-        ))}
-      </div>
+          <div className="h-52 outline-none">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartData} margin={{ top: 6, right: 6, left: 0, bottom: 5 }}>
+                <CartesianGrid {...chartGridProps} vertical={false} />
+                <XAxis
+                  dataKey="week"
+                  {...chartAxisProps}
+                />
+                <YAxis
+                  {...chartAxisProps}
+                  width="auto"
+                  domain={yDomain}
+                  tickFormatter={(v) => `${formatNumber(v)}%`}
+                />
+                <Tooltip
+                  {...chartTooltipProps}
+                  formatter={(value, name) => [
+                    `${formatNumber(Number(value))}%`,
+                    labelFor(BODY_PART_LABELS, String(name), locale),
+                  ]}
+                />
+                {bodyParts.map((bodyPart) => (
+                  <Line
+                    isAnimationActive={false}
+                    key={bodyPart}
+                    type="monotone"
+                    dataKey={bodyPart}
+                    stroke={BODY_PART_CHART_COLORS[bodyPart]}
+                    strokeWidth={selected === bodyPart ? 2.5 : 2}
+                    dot={false}
+                    connectNulls
+                    hide={selected !== null && selected !== bodyPart}
+                  />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
 
-      <div className="mt-3 space-y-2">
-        {bodyParts.map((bodyPart) => {
-          const chartChange: PeriodChange | null | undefined =
-            bodyPartChartChanges.get(bodyPart);
-          const isExpanded = expandedBodyPart === bodyPart;
-          const exercises = exerciseSummaries.get(bodyPart) ?? [];
-
-          return (
-            <div key={bodyPart} className="overflow-hidden rounded-lg border bg-muted/20">
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+            {bodyParts.map((bodyPart) => (
               <button
+                key={bodyPart}
                 type="button"
+                aria-pressed={selected === bodyPart}
                 onClick={() => toggleBodyPart(bodyPart)}
-                className="flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-muted/40"
+                className="flex min-h-7 items-center gap-1.5 text-xs text-muted-foreground"
               >
                 <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  className={cn("size-2.5 rounded-full", selected && selected !== bodyPart && "opacity-50")}
                   style={{ backgroundColor: BODY_PART_CHART_COLORS[bodyPart] }}
                 />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                  {labelFor(BODY_PART_LABELS, bodyPart, locale)}
-                </span>
-                {chartChange ? <ChangeBadge value={chartChange.percent} /> : null}
-                <ChevronDown
-                  className={cn(
-                    "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
-                    isExpanded && "rotate-180"
-                  )}
-                />
+                {labelFor(BODY_PART_LABELS, bodyPart, locale)}
               </button>
+            ))}
+          </div>
 
-              {isExpanded ? (
-                <div className="space-y-0.5 border-t bg-background/60 px-1 py-1">
-                  {exercises.length > 0 ? (
-                    exercises.map((exercise) => (
-                      <ExerciseProgressRow
-                        key={exercise.exerciseId}
-                        name={
-                          exerciseNames.get(exercise.exerciseId) ??
-                          t.workout.unknownExercise
-                        }
-                        current={exercise.current}
-                        change={exercise.change}
-                      />
-                    ))
-                  ) : (
-                    <p className="px-2 py-2 text-xs text-muted-foreground">
-                      {t.progress.noData}
-                    </p>
-                  )}
+          <div className="mt-3 space-y-2">
+            {bodyParts.map((bodyPart) => {
+              const chartChange: PeriodChange | null | undefined =
+                bodyPartChartChanges.get(bodyPart);
+              const isExpanded = selected === bodyPart;
+              const exercises = exerciseSummaries.get(bodyPart) ?? [];
+
+              return (
+                <div key={bodyPart} className="overflow-hidden rounded-lg border bg-muted/20">
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() => toggleBodyPart(bodyPart)}
+                    className="flex w-full items-center gap-2 px-3 py-2.5 text-left transition-colors hover:bg-muted/40"
+                  >
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: BODY_PART_CHART_COLORS[bodyPart] }}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                      {labelFor(BODY_PART_LABELS, bodyPart, locale)}
+                    </span>
+                    {chartChange ? <ChangeBadge value={chartChange.percent} /> : null}
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
+                        isExpanded && "rotate-180"
+                      )}
+                    />
+                  </button>
+
+                  {isExpanded ? (
+                    <div className="grid grid-cols-[minmax(0,1fr)_max-content_max-content] items-center gap-x-2 gap-y-3 border-t px-3 py-3 text-sm max-[380px]:text-xs">
+                      {exercises.map((exercise) => (
+                        <div className="col-span-full grid grid-cols-subgrid items-center" key={exercise.exerciseId}>
+                          <span className="text-muted-foreground [overflow-wrap:anywhere]">
+                            {exerciseNames.get(exercise.exerciseId) ?? t.workout.unknownExercise}
+                          </span>
+                          <span className="text-right font-medium tabular-nums">
+                            {exercise.current !== null && `${formatNumber(exercise.current)}%`}
+                          </span>
+                          {exercise.change && <ChangeBadge value={exercise.change.percent} />}
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-    </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </section>
   );
 }

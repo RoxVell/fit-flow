@@ -1,9 +1,14 @@
+"use client"
+
 import * as React from "react"
+import { useHydrated } from "@/lib/hooks/use-hydrated"
 import { Input as InputPrimitive } from "@base-ui/react/input"
 
 import { cn } from "@/lib/utils"
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  // A controlled value would overwrite edits made before hydration on a cold start.
+  const hydrated = useHydrated()
   return (
     <InputPrimitive
       type={type}
@@ -13,6 +18,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         className
       )}
       {...props}
+      readOnly={props.readOnly || (props.value !== undefined && !hydrated)}
     />
   )
 }

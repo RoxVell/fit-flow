@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, TrendingUp, TrendingDown, Minus, Maximize2, Minimize2 } from "lucide-react";
+import { ChevronDown, Maximize2, Minimize2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/use-t";
@@ -14,7 +14,8 @@ interface HistoryAccordionProps {
 
 export function HistoryAccordion({ sessions }: HistoryAccordionProps) {
   const t = useT();
-  const { formatHistoryDate } = useFormat();
+  const { formatHistoryDate, formatNumber, locale } = useFormat();
+  const decimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const [openSet, setOpenSet] = useState<Set<number>>(new Set());
 
   const setTypeLabel: Record<string, string> = {
@@ -56,8 +57,8 @@ export function HistoryAccordion({ sessions }: HistoryAccordionProps) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-medium">{t.progress.history}</CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <CardTitle className="text-sm font-medium">{t.progress.exerciseHistory}</CardTitle>
           <button
             type="button"
             onClick={toggleAll}
@@ -89,7 +90,7 @@ export function HistoryAccordion({ sessions }: HistoryAccordionProps) {
                 }
               }
             }
-            const delta = prevBest !== null ? session.bestE1RM - prevBest : null;
+            const delta = prevBest !== null ? Math.round((session.bestE1RM - prevBest) * 10) / 10 || 0 : null;
 
             return (
               <div key={i}>
@@ -99,8 +100,8 @@ export function HistoryAccordion({ sessions }: HistoryAccordionProps) {
                   aria-expanded={isOpen}
                   className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-muted/20 transition-colors"
                 >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="text-sm text-muted-foreground">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1">
+                    <span className="text-sm text-muted-foreground max-[380px]:text-xs">
                       {formatHistoryDate(session.date)}
                     </span>
                     {excluded && (
@@ -116,30 +117,16 @@ export function HistoryAccordion({ sessions }: HistoryAccordionProps) {
                         excluded && "text-muted-foreground"
                       )}
                     >
-                      {session.bestE1RM.toFixed(1)} {t.dashboard.kg}
+                      {decimal.format(session.bestE1RM)} {t.dashboard.kg}
                     </span>
-                    {delta !== null && (
-                      <span
-                        className={cn(
-                          "flex items-center gap-0.5 text-xs font-medium tabular-nums",
-                          delta > 0
-                            ? "text-green-500"
-                            : delta < 0
-                              ? "text-red-500"
-                              : "text-muted-foreground"
-                        )}
-                      >
-                        {delta > 0 ? (
-                          <TrendingUp className="h-3 w-3" />
-                        ) : delta < 0 ? (
-                          <TrendingDown className="h-3 w-3" />
-                        ) : (
-                          <Minus className="h-3 w-3" />
-                        )}
-                        {delta > 0 ? "+" : ""}
-                        {delta.toFixed(1)}
-                      </span>
-                    )}
+                    <span
+                      className={cn(
+                        "min-w-12 text-right text-xs font-medium tabular-nums",
+                        !delta ? "text-muted-foreground" : delta > 0 ? "text-success" : "text-destructive"
+                      )}
+                    >
+                      {delta !== null && `${delta > 0 ? "+" : ""}${decimal.format(delta)}`}
+                    </span>
                     <ChevronDown
                       className={cn(
                         "h-4 w-4 text-muted-foreground transition-transform",
@@ -150,6 +137,7 @@ export function HistoryAccordion({ sessions }: HistoryAccordionProps) {
                 </button>
 
                 <div
+                  aria-hidden={!isOpen}
                   className={cn(
                     "grid transition-all duration-200",
                     isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
@@ -158,7 +146,7 @@ export function HistoryAccordion({ sessions }: HistoryAccordionProps) {
                   <div className="min-h-0 overflow-hidden">
                     <div className="space-y-0.5 px-4 pb-3 pl-9">
                       {session.notes ? (
-                        <p className="mb-1.5 text-xs italic text-muted-foreground">
+                        <p className="mb-1.5 text-xs italic text-muted-foreground [overflow-wrap:anywhere]">
                           {session.notes}
                         </p>
                       ) : null}
@@ -168,21 +156,19 @@ export function HistoryAccordion({ sessions }: HistoryAccordionProps) {
                             key={j}
                             className={cn(
                               "grid grid-cols-[auto_1fr_auto] gap-2 text-xs",
-                              s.type === "warmup"
-                                ? "text-muted-foreground/50"
-                                : s.type === "dropset"
-                                  ? "text-muted-foreground/70"
-                                  : "text-foreground"
+                              s.type === "warmup" || s.type === "dropset"
+                                ? "text-muted-foreground"
+                                : "text-foreground"
                             )}
                           >
-                            <span className="w-4 text-right tabular-nums text-muted-foreground/30">
+                            <span className="w-4 text-right tabular-nums text-muted-foreground">
                               {s.setOrder + 1}
                             </span>
                             <span className="tabular-nums">
-                              {s.weight} {t.dashboard.kg} × {s.reps}
+                              {formatNumber(s.weight)} {t.dashboard.kg} × {s.reps}
                             </span>
                             {(s.excludeFromStats || setTypeLabel[s.type]) && (
-                              <span className="text-[10px] text-muted-foreground/40 italic">
+                              <span className="text-[10px] text-muted-foreground italic">
                                 {s.excludeFromStats ? t.workout.excludedFromStats : setTypeLabel[s.type]}
                               </span>
                             )}

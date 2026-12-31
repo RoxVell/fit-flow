@@ -5,6 +5,12 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-action: var(--action, var(--primary));
+  --color-brand: var(--brand, var(--primary));
+  --color-brand-soft: var(--brand-soft, var(--secondary));
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-track: var(--track);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -132,6 +138,116 @@
     linear-gradient(180deg, #0d0d0f 0%, #070708 100%);
 }
 
+/* Scope the tracker palette to the app (including portalled dialogs). */
+:root:has(.app-shell) {
+  font-family: var(--font-inter), sans-serif;
+  letter-spacing: -0.02em;
+  --background: #fff;
+  --foreground: #271811;
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #dd5c00;
+  --primary-foreground: #fff;
+  --action: #cb4a04;
+  --brand: #b74406;
+  --brand-soft: #ffe8d4;
+  --track: #f2e5da;
+  --success: #087955;
+  --success-soft: #e3f7ed;
+  --secondary: #f9eadf;
+  --secondary-foreground: #632500;
+  --muted: #f7f1ec;
+  --muted-foreground: #796354;
+  --accent: #ffe3ce;
+  --accent-foreground: #632500;
+  --destructive: #cf1820;
+  --border: #eee0d6;
+  --input: var(--border);
+  --ring: var(--brand);
+  --chart-1: #dd5c00;
+  --chart-2: #ef8959;
+  --chart-3: #a3522a;
+  --chart-4: #d08600;
+  --chart-5: #be525f;
+  --body-bg: radial-gradient(ellipse at 86% 44%, #ffe1c53d, transparent 70%),
+    linear-gradient(#fffaf6, #f5ebe1);
+}
+
+:root.dark:has(.app-shell) {
+  --background: #0e0d0c;
+  --foreground: #fbf6f1;
+  --card: #191715;
+  --primary: #e06623;
+  --action: #c84c0b;
+  --brand: #ff995e;
+  --brand-soft: #402619;
+  --track: #31241d;
+  --success: #61dbad;
+  --success-soft: #1d3931;
+  --secondary: #31241d;
+  --secondary-foreground: #ffd3b8;
+  --muted: #272421;
+  --muted-foreground: #c0b4a9;
+  --accent: #402619;
+  --accent-foreground: #fbf6f1;
+  --destructive: #ff7774;
+  --border: #38332f;
+  --body-bg: radial-gradient(ellipse at 20% 84%, #44210740, transparent 65%),
+    linear-gradient(#100e0e, #0b0908);
+}
+
+@utility app-page {
+  padding: calc(env(safe-area-inset-top) + 1rem) 1rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@utility page-title {
+  font-size: 1.53rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+@utility panel {
+  border-radius: 1.125rem;
+  border: 1px solid var(--border);
+  background-color: var(--card);
+}
+
+/* Keep set headers and controls on identical columns, including while swiping. */
+.set-columns {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2.6rem minmax(0, 5.25rem) 1fr 3.65rem 0.85rem 2.5rem 3.25rem;
+  @media (width < 390px) {
+    grid-template-columns: 2.3rem minmax(0, 4.85rem) 1fr 3.45rem 0.7rem 2.3rem 2.65rem;
+    font-size: 0.75rem;
+  }
+  @media (width < 340px) {
+    grid-template-columns: 2.1rem minmax(0, 4.3rem) 1fr 3.2rem 0.7rem 2.1rem 2.45rem;
+    font-size: 0.7rem;
+  }
+}
+
+.set-columns input[type="number"] {
+  appearance: textfield;
+  &::-webkit-inner-spin-button, &::-webkit-outer-spin-button {
+    appearance: none;
+  }
+}
+
+@utility workout-art {
+  background: url("./art/dumbbell.svg") center / contain no-repeat;
+}
+
+@utility trophy-art {
+  background: url("./art/trophy.svg") center / contain no-repeat;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -149,6 +265,32 @@
     @apply text-foreground;
     min-height: 100dvh;
   }
+}
+
+.pwa-notices {
+  position: fixed;
+  z-index: 45;
+  bottom: calc(env(safe-area-inset-bottom) + 4.65rem);
+  left: 50%;
+  translate: -50% 0;
+  width: min(24rem, 100% - 2rem);
+}
+
+/* Only present an install or update action while the app is online. */
+.pwa-notices > :not(:first-child) {
+  display: none;
+}
+
+/* Reserve space above navigation for notices so forms and timers remain reachable. */
+.app-shell .pwa-notices {
+  position: static;
+  flex: none;
+  translate: none;
+  margin: 0 auto;
+}
+
+.app-shell .pwa-notices:not(:empty) {
+  margin-bottom: 0.6rem;
 }
 
 /*

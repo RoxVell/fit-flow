@@ -85,13 +85,35 @@ export function topMuscles(
     .map(([name, percent]) => ({ name, percent }));
 }
 
+// The bundled detail files use more specific names than the manifest.
+// Resolve aliases for the illustration only, leaving recorded load unchanged.
+const DETAIL_ALIASES: Record<string, string> = {
+  BACK_LATS: "LATISSIMUS_DORSI",
+  BACK_INFRASPINATUS: "LATISSIMUS_DORSI",
+  BACK_TERES_MAJOR: "LATISSIMUS_DORSI",
+  BACK_TERES_MINOR: "LATISSIMUS_DORSI",
+  BACK_TRAPEZIUS_LOWER: "TRAPEZIUS_LOWER",
+  BACK_TRAPEZIUS_MIDDLE: "TRAPEZIUS_MIDDLE",
+  BACK_TRAPEZIUS_UPPER: "TRAPEZIUS_UPPER",
+  BICEPS_LONG_HEAD: "BICEPS_BRACHII",
+  BICEPS_SHORT_HEAD: "BICEPS_BRACHII",
+  CLAVES_SOLEUS_MUSCLE: "CLAVES_SOLEUS",
+  FOREARM_EXTENSORS: "BRACHIORADIALIS",
+  FOREARM_FLEXORS: "BRACHIORADIALIS",
+  QUADRICEPS_RECTUS_FEMORIS: "RECTUS_FEMORIS",
+  QUADRICEPS_VASTUS_INTERMEDIUS: "QUADRICEPS",
+  QUADRICEPS_VASTUS_LATERALIS: "VASTUS_LATERALIS",
+  QUADRICEPS_VASTUS_MEDIALIS: "VASTUS_MEDIALIS",
+};
+
 export function toHighlighterData(
   exerciseMuscles: Record<string, number>
 ): { slug: Muscle; intensity: number }[] {
   const aggregated = new Map<Muscle, number>();
 
   for (const [key, percent] of Object.entries(exerciseMuscles)) {
-    const mapping = LIBRARY_TO_HIGHLIGHTER[key];
+    if (percent <= 0) continue;
+    const mapping = LIBRARY_TO_HIGHLIGHTER[DETAIL_ALIASES[key] ?? key];
     if (!mapping) continue;
     const score = percent * mapping.weight;
     aggregated.set(mapping.slug, Math.max(aggregated.get(mapping.slug) ?? 0, score));
@@ -101,12 +123,4 @@ export function toHighlighterData(
     slug,
     intensity: Math.min(3, Math.max(1, Math.round(intensity / 30))),
   }));
-}
-
-export function formatMuscleName(key: string): string {
-  return key
-    .toLowerCase()
-    .split("_")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
 }

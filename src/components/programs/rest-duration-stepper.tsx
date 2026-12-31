@@ -7,6 +7,7 @@ import {
   REST_DURATION_MIN_SECONDS,
   REST_DURATION_STEP_SECONDS,
 } from "@/lib/workout/rest-duration";
+import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 
 interface RestDurationStepperProps {
@@ -22,6 +23,7 @@ export function RestDurationStepper({
   label,
   className,
 }: RestDurationStepperProps) {
+  const t = useT();
   const decrement = () => {
     onChange(Math.max(REST_DURATION_MIN_SECONDS, value - REST_DURATION_STEP_SECONDS));
   };
@@ -39,7 +41,7 @@ export function RestDurationStepper({
           onClick={decrement}
           disabled={value <= REST_DURATION_MIN_SECONDS}
           className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
-          aria-label="Decrease rest duration"
+          aria-label={t.programs.decreaseRest}
         >
           <Minus className="h-4 w-4" />
         </button>
@@ -49,7 +51,7 @@ export function RestDurationStepper({
           onClick={increment}
           disabled={value >= REST_DURATION_MAX_SECONDS}
           className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
-          aria-label="Increase rest duration"
+          aria-label={t.programs.increaseRest}
         >
           <Plus className="h-4 w-4" />
         </button>

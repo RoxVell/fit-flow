@@ -1,11 +1,5 @@
 import { test, expect } from "../fixtures/base";
-
-/**
- * Logging a body snapshot. `05-progress.spec.ts` only asserted that the
- * Body tab renders its two chart cards; the `/progress/body/log` route and
- * `logBodyMeasurement` were never exercised, so the whole write path —
- * and the empty-to-populated transition of the charts — was untested.
- */
+import { swipeLeft } from "../fixtures/gestures";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/progress?tab=body");
@@ -16,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("body tab starts empty and links to the log form", async ({ page }) => {
-  await expect(page.getByText(/no measurements yet/i).first()).toBeVisible();
+  await expect(page.getByText(/log your first measurement/i).first()).toBeVisible();
 
   await page.getByRole("button", { name: /log measurement/i }).click();
   await expect(page).toHaveURL(/\/progress\/body\/log$/);
@@ -47,14 +41,19 @@ test("a logged snapshot lands in the history list and the charts", async ({ page
   await expect(page).toHaveURL(/\/progress\?tab=body$/, { timeout: 10_000 });
 
   // The history section only renders once a snapshot exists.
-  await expect(page.getByRole("heading", { name: /^History$/i })).toBeVisible({
+  await expect(page.getByRole("heading", { name: /^Measurement history$/i })).toBeVisible({
     timeout: 10_000,
   });
-  const summary = page.getByText(/81\.4 kg · 104 cm chest · 38\.5 cm L arm/);
-  await expect(summary).toBeVisible();
+  const row = page.getByRole("button", { name: /81\.4 kg/ });
+  await expect(row).toHaveAttribute("aria-expanded", "false");
+  await row.click();
+  await expect(page.getByText("104 cm", { exact: true })).toBeVisible();
+  await expect(page.getByText("Left 38.5 cm", { exact: true })).toBeVisible();
+  await expect(page.getByText("Body weight, kg")).toBeVisible();
+  await expect(page.getByText("Circumferences, cm")).toBeVisible();
 
   // The charts flip out of their empty state.
-  await expect(page.getByText(/no measurements yet/i)).toHaveCount(0);
+  await expect(page.getByText(/log your first measurement/i)).toHaveCount(0);
 });
 
 test("back leaves the log form without saving", async ({ page }) => {
@@ -64,7 +63,7 @@ test("back leaves the log form without saving", async ({ page }) => {
   await page.getByRole("button", { name: /^Back$/i }).click();
 
   await expect(page).toHaveURL(/\/progress/);
-  await expect(page.getByText(/no measurements yet/i).first()).toBeVisible();
+  await expect(page.getByText(/log your first measurement/i).first()).toBeVisible();
 });
 
 for (const pointer of ["mouse", "touch"] as const) {
@@ -92,10 +91,7 @@ for (const pointer of ["mouse", "touch"] as const) {
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       await cdp.detach();
     } else {
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x - 80, y, { steps: 12 });
-      await page.mouse.up();
+      await swipeLeft(page, x, y, 80);
     }
 
     // An immediate click can race an erroneous tap-to-close animation. Require
@@ -110,8 +106,10 @@ for (const pointer of ["mouse", "touch"] as const) {
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("heading")).toContainText("Delete the measurement for");
+    await expect(dialog.getByText("81.4 kg")).toBeVisible();
     await dialog.getByRole("button", { name: /^Delete$/i }).click();
     await expect(summary).toHaveCount(0);
-    await expect(page.getByText(/no measurements yet/i).first()).toBeVisible();
+    await expect(page.getByText(/log your first measurement/i).first()).toBeVisible();
   });
 }

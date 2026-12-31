@@ -1,6 +1,8 @@
 "use client";
 
-import { useWeightSummary } from "@/lib/hooks/use-data";
+import { useActiveProgram, useRecentWeights, useWorkoutDraft } from "@/lib/hooks/use-data";
+import { useToday } from "@/lib/hooks/use-today";
+import { scheduledSession } from "@/lib/workout/schedule";
 import { Greeting } from "@/components/dashboard/greeting";
 import { SmartStats } from "@/components/dashboard/smart-stats";
 import { RecentPRs } from "@/components/dashboard/recent-prs";
@@ -9,35 +11,27 @@ import { ProgressChart } from "@/components/dashboard/progress-chart";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DashboardPage() {
-  const stats = useWeightSummary();
+  const weights = useRecentWeights();
+  const program = useActiveProgram();
+  const draft = useWorkoutDraft();
+  const today = useToday();
 
-  if (stats === undefined) {
+  if (!weights || draft === undefined || program === undefined) {
     return (
-      <div className="space-y-4 p-4">
-        <Skeleton className="h-16 w-full rounded-2xl" />
-        <Skeleton className="h-48 w-full rounded-xl" />
-        <Skeleton className="h-20 w-full rounded-xl" />
-        <Skeleton className="h-32 w-full rounded-xl" />
+      <div className="app-page">
+        <Skeleton className="h-8 w-2/3 rounded-2xl" />
+        <Skeleton className="h-26 w-full rounded-2xl" />
       </div>
     );
   }
 
+  const session = scheduledSession(program?.sessions ?? [], today.getDay());
   return (
-    <div className="space-y-4 px-4 pb-24 pt-[calc(env(safe-area-inset-top)+1rem)]">
-      <Greeting />
-
-      {stats && (
-        <SmartStats
-          weight={stats.currentWeight}
-          weightTrend={stats.weightTrend}
-          hasWeightHistory={stats.hasWeightHistory}
-        />
-      )}
-
+    <div className="app-page gap-3.5">
+      <Greeting today={today} showDate={!!session || !!draft?.activeWorkoutId} />
+      <SmartStats today={today} session={session} draft={draft} weights={weights} />
       <ProgressChart />
-
       <RecentPRs />
-
       <WorkoutHistory preview />
     </div>
   );

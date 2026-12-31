@@ -2,121 +2,100 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#000000" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
     <title>Offline · FitFlow</title>
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #ffffff;
-        --fg: #0a0a0a;
-        --muted: #6b7280;
-        --accent: #10b981;
+        --bg: light-dark(#fff, #0e0d0c);
+        --fg: light-dark(#271811, #fbf6f1);
+        --muted: light-dark(#796354, #c0b4a9);
+        --soft: light-dark(#ffe8d4, #402619);
+        --accent: light-dark(#b74406, #ff995e);
+        --surface: light-dark(#f7f1ec, #191715);
+        --border: light-dark(#eee0d6, #38332f);
       }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #0a0a0a;
-          --fg: #fafafa;
-          --muted: #9ca3af;
-          --accent: #34d399;
-        }
-      }
+      :root[data-theme="dark"] { color-scheme: dark; }
+      :root[data-theme="light"] { color-scheme: light; }
+      html[lang="ru"] [lang="en"], html[lang="en"] [lang="ru"] { display: none; }
       * { box-sizing: border-box; }
-      html, body { margin: 0; padding: 0; height: 100%; }
       body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
         background: var(--bg);
         color: var(--fg);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
+        padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+        font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
-      main {
-        max-width: 420px;
-        text-align: center;
-      }
+      main { max-width: 380px; text-align: center; }
       .badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 12px;
+        display: inline-block;
+        padding: 5px 16px;
         border-radius: 999px;
-        background: color-mix(in srgb, var(--accent) 12%, transparent);
+        background: var(--soft);
         color: var(--accent);
         font-size: 12px;
         font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
-        margin-bottom: 16px;
       }
-      .dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--accent);
-        animation: pulse 1.6s ease-in-out infinite;
-      }
-      @keyframes pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.3; }
-      }
-      h1 { font-size: 24px; font-weight: 700; margin: 0 0 12px; }
-      p { font-size: 15px; line-height: 1.55; color: var(--muted); margin: 0 0 20px; }
-      .tips {
+      h1 { font-size: 24px; margin: 12px 0; }
+      p { max-width: 300px; margin: 0 auto 20px; }
+      section {
         text-align: left;
-        background: color-mix(in srgb, var(--fg) 4%, transparent);
-        border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
-        border-radius: 12px;
         padding: 14px 16px;
-        margin: 0 0 20px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
       }
-      .tips h2 {
-        font-size: 13px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--muted);
-        margin: 0 0 8px;
-      }
-      .tips ul { margin: 0; padding-left: 18px; }
-      .tips li { font-size: 14px; line-height: 1.6; color: var(--fg); }
-      button {
-        appearance: none;
-        border: 0;
-        background: var(--accent);
-        color: #052e1f;
-        font-weight: 600;
-        font-size: 15px;
-        padding: 12px 20px;
-        border-radius: 10px;
-        cursor: pointer;
+      h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; margin: 0 0 6px; }
+      ul { font-size: 14px; margin: 0; padding-left: 18px; }
+      button, a {
+        display: block;
+        margin: 8px auto 0;
         min-height: 44px;
+        font: inherit;
+        cursor: pointer;
+        color: var(--accent);
       }
-      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      button { appearance: none; background: transparent; border: 0; }
+      button:disabled { color: var(--muted); cursor: default; }
+      a { width: min(100%, 204px); padding: 10px 20px; border: 1px solid var(--border); border-radius: 10px; text-decoration: none; font-weight: 600; }
     </style>
   </head>
   <body>
     <main>
-      <span class="badge"><span class="dot"></span>Offline</span>
-      <h1>You&rsquo;re offline</h1>
-      <p>
-        This page hasn&rsquo;t been downloaded yet. Pages and workouts you&rsquo;ve
-        already opened are still available from your cache.
-      </p>
-      <section class="tips" aria-label="What you can do offline">
-        <h2>What still works</h2>
-        <ul>
-          <li>Browse pages you visited before going offline</li>
-          <li>Log workouts &mdash; they&rsquo;ll sync when you&rsquo;re back</li>
-          <li>View your last-loaded stats and history</li>
-        </ul>
-      </section>
-      <button id="retry" type="button">Retry</button>
+      <div lang="en">
+        <span class="badge">No connection</span>
+        <h1>You’re offline</h1>
+        <p>This page hasn’t been downloaded yet. Previously opened pages are still available offline.</p>
+        <section>
+          <h2>Available offline</h2>
+          <ul>
+            <li>Browse saved pages</li>
+            <li>Log workouts on this device</li>
+            <li>View saved history and stats</li>
+          </ul>
+        </section>
+      </div>
+      <div lang="ru">
+        <span class="badge">Нет сети</span>
+        <h1>Вы офлайн</h1>
+        <p>Эта страница ещё не загружена. Открытые ранее разделы доступны даже без подключения к сети.</p>
+        <section>
+          <h2>Что доступно без сети</h2>
+          <ul>
+            <li>Открывать сохранённые страницы</li>
+            <li>Записывать тренировки на устройстве</li>
+            <li>Смотреть загруженную историю и статистику</li>
+          </ul>
+        </section>
+      </div>
+      <button id="retry" type="button" aria-live="polite">Retry</button>
+      <a id="back" href="/dashboard"><span lang="en">Back</span><span lang="ru">Назад</span></a>
     </main>
     <script src="/offline.js"></script>
   </body>

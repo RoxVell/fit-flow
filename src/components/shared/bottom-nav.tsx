@@ -28,8 +28,8 @@ export function BottomNav() {
   ];
 
   return (
-    <nav className="z-50 w-full shrink-0 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto grid h-16 grid-cols-5 items-center px-0.5">
+    <nav className="z-50 w-full shrink-0 border-t bg-card pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto grid h-16 grid-cols-5 items-center gap-1 px-1">
         {navItems.map((item) => {
           const isActive = pathname.split("/")[1] === item.href.split("/")[1];
           const Icon = item.icon;
@@ -40,9 +40,9 @@ export function BottomNav() {
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "relative flex min-w-0 flex-col items-center gap-0.5 px-0.5 py-1.5 text-xs font-medium leading-tight transition-colors sm:text-[11px]",
+                "relative flex min-w-0 flex-col items-center gap-1 rounded-2xl py-2 text-[clamp(10px,3vw,12.75px)] leading-tight transition-colors",
                 isActive
-                  ? "text-primary"
+                  ? "bg-brand-soft font-bold text-brand"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -51,7 +51,8 @@ export function BottomNav() {
               {isWorkout && showWorkoutDot && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0.5 right-3 h-1.5 w-1.5 rounded-full bg-green-500 sm:right-2"
+                  data-testid="workout-indicator"
+                  className="absolute top-1 right-[20%] size-1.5 rounded-full bg-success"
                 />
               )}
               {isWorkout && showWorkoutDot && (

@@ -42,8 +42,8 @@ export function formatHistoryDate(iso: string, locale: Locale): string {
 export function formatDateTime(iso: string, locale: Locale): string {
   return parseLocalDate(iso).toLocaleDateString(LOCALE_TAG[locale], {
     year: "numeric",
-    month: "short",
-    day: "numeric",
+    month: locale === "ru" ? "2-digit" : "short",
+    day: locale === "ru" ? "2-digit" : "numeric",
     hour: "2-digit",
     minute: "2-digit",
   });

@@ -33,27 +33,33 @@ export async function logFirstSet(page: Page, weight = "60", reps = "8") {
   await expect(completeSet).toHaveAttribute("aria-pressed", "true");
 }
 
-/** Seed a previous 50 kg × 8 set for the draft's first exercise. */
-export async function seedPreviousSet(page: Page) {
-  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+/** Seed one-set workouts for the draft's first exercise, defaulting to 50 kg × 8. */
+export async function seedPreviousSet(page: Page, history = [{ daysAgo: 7, weight: 50, reps: 8 }]) {
+  await page.evaluate((entries) => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open("fitflow_v2");
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
       const database = request.result;
       const tx = database.transaction(["workoutDrafts", "workoutLogs"], "readwrite");
       const draft = tx.objectStore("workoutDrafts").get("active");
-      draft.onsuccess = () => tx.objectStore("workoutLogs").put({
-        id: "previous-workout", startedAt: "2026-01-01T00:00:00Z",
-        endedAt: "2026-01-01T01:00:00Z", revision: 1, updatedAt: "2026-01-01T01:00:00Z",
-        exercises: [{ id: "previous-entry", exerciseId: draft.result.exercises[0].exerciseId,
-          workoutLogId: "previous-workout", sortOrder: 0,
-          sets: [{ id: "previous-set", loggedExerciseId: "previous-entry", type: "working",
-            setOrder: 0, weight: 50, reps: 8, completed: true }] }],
+      draft.onsuccess = () => entries.forEach(({ daysAgo, weight, reps }, i) => {
+        const id = `previous-workout-${i}`;
+        const startedAt = new Date(Date.now() - daysAgo * 86_400_000);
+        const endedAt = new Date(startedAt.getTime() + 3_600_000).toISOString();
+        tx.objectStore("workoutLogs").put({
+          id, startedAt: startedAt.toISOString(), endedAt, revision: 1, updatedAt: endedAt,
+          exercises: [{
+            id: `${id}-entry`, exerciseId: draft.result.exercises[0].exerciseId,
+            workoutLogId: id, sortOrder: 0,
+            sets: [{ id: `${id}-set`, loggedExerciseId: `${id}-entry`, type: "working",
+              setOrder: 0, weight, reps, completed: true }],
+          }],
+        });
       });
       tx.oncomplete = () => { database.close(); resolve(); };
       tx.onerror = () => { database.close(); reject(tx.error); };
     };
-  }));
+  }), history);
 }
 
 /** Log one set and finish the active workout, landing on the triumph screen. */
@@ -70,14 +76,15 @@ export async function finishWorkout(page: Page) {
   await confirm.click();
 
   await expect(
-    page.getByText(/workout (complete|completed|finished)/i).first()
+    page.getByText(/workout (complete|saved)/i).first()
   ).toBeVisible({ timeout: 10_000 });
 }
 
 /** Close triumph and open the workout history tab. */
 export async function openWorkoutHistory(page: Page) {
   await page.getByRole("button", { name: /^Done$/i }).click();
-  await page.goto("/workout");
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByRole("navigation").getByRole("link", { name: "Workout", exact: true }).click();
   await page.getByRole("tab", { name: /^History$/i }).click();
   await expect(
     page
@@ -88,11 +95,8 @@ export async function openWorkoutHistory(page: Page) {
 
 /** Expand the first workout row in the history list. */
 export async function expandFirstHistoryRow(page: Page) {
-  const firstRow = page
-    .locator(".divide-y.divide-border\\/50 > div")
-    .first()
-    .getByRole("button")
-    .first();
+  const firstRow = page.getByRole("main").getByRole("button", { expanded: false })
+    .filter({ hasNotText: /export|collapse/i }).first();
   await expect(firstRow).toBeVisible({ timeout: 5_000 });
   await firstRow.click();
 }

@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { test, expect, waitForSeed } from "../fixtures/base";
+import { test, expect } from "../fixtures/base";
 
 for (const api of ["document", "navigator"] as const) {
   test(`${api} WebMCP reads local history and JSON export matches the summary`, async ({ page }) => {
@@ -25,7 +25,7 @@ for (const api of ["document", "navigator"] as const) {
       });
     }, api);
     await page.goto("/dashboard");
-    await waitForSeed(page);
+    await expect(page.getByRole("link", { name: /^(today|up next)/i })).toBeVisible();
     const call = async (name: string, input = {}) => {
       await page.waitForFunction(async ({ api, name }) => {
         const target = (api === "document" ? document : navigator) as unknown as {
@@ -82,8 +82,10 @@ for (const api of ["document", "navigator"] as const) {
     expect(summary.summary.exercises[0].estimated1RMChangePercent).toBe(20);
 
     await page.goto("/workout?tab=history");
+    await expect(page.getByRole("button", { name: /^Export$/i })).toBeVisible();
     // Tools survive navigation and still read the same local history.
     expect((await call("get_workouts")).total).toBe(2);
+    await page.getByRole("button", { name: /^Export$/i }).click();
     await page.getByRole("button", { name: /^3 months$/i }).click();
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: /^Export JSON$/i }).click();

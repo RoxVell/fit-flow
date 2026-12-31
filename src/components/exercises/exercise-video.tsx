@@ -1,5 +1,6 @@
 "use client";
 
+import { ExerciseThumbnail } from "./exercise-thumbnail";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
@@ -34,16 +35,16 @@ function VideoContent({ src, poster, alt, className }: Pick<ExerciseVideoProps, 
   return (
     <div
       className={cn(
-        "relative aspect-video overflow-hidden rounded-xl bg-muted",
+        "relative aspect-video overflow-hidden rounded-2xl bg-brand-soft",
         className
       )}
     >
-      {failed && poster ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={poster} alt={alt} className="h-full w-full object-cover" />
+      {failed || !src ? (
+        <ExerciseThumbnail src={poster ?? null} alt={alt} className="object-contain" />
       ) : (
         <video
           src={src}
+          aria-label={alt}
           poster={poster ?? undefined}
           autoPlay
           loop
@@ -51,7 +52,7 @@ function VideoContent({ src, poster, alt, className }: Pick<ExerciseVideoProps, 
           playsInline
           controls={false}
           preload="metadata"
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
           onError={() => setFailed(true)}
         />
       )}

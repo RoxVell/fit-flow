@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="220" height="175" viewBox="0 0 220 175">
+<style>
+@media (prefers-color-scheme: dark) {
+  stop[stop-color="#ffd9b9"] { stop-color: #4f2a18 }
+  stop[stop-color="#ffead8"] { stop-color: #753b1a }
+  [stroke="#ffd2ac"] { stroke: #713a1b }
+  [fill="#ec6f18"] { fill: #ffb579 }
+  [fill="#ffa45d"] { fill: #c9682f }
+}
+</style>
+<defs>
+<linearGradient id="grad_0" gradientUnits="objectBoundingBox" x1="0.5000" y1="0.0000" x2="0.5000" y2="1.0000">
+<stop offset="0.0%" stop-color="#ffd9b9"/>
+<stop offset="100.0%" stop-color="#ffead8"/>
+</linearGradient>
+<linearGradient id="grad_1" gradientUnits="objectBoundingBox" x1="0.0000" y1="0.5000" x2="1.0000" y2="0.5000">
+<stop offset="0.0%" stop-color="#da5000"/>
+<stop offset="50.0%" stop-color="#ffb447"/>
+<stop offset="100.0%" stop-color="#e05804"/>
+</linearGradient>
+<linearGradient id="grad_2" gradientUnits="objectBoundingBox" x1="0.5000" y1="0.0000" x2="0.5000" y2="1.0000">
+<stop offset="0.0%" stop-color="#eb6208"/>
+<stop offset="100.0%" stop-color="#c94100"/>
+</linearGradient>
+<linearGradient id="grad_3" gradientUnits="objectBoundingBox" x1="0.1465" y1="0.1465" x2="0.8536" y2="0.8536">
+<stop offset="0.0%" stop-color="#ffbf54"/>
+<stop offset="50.0%" stop-color="#fb760e"/>
+<stop offset="100.0%" stop-color="#c13b00"/>
+</linearGradient>
+<clipPath id="insClip_4"><path d="M0.068,0 L0.932,0 C0.97,0 1,0.033 1,0.074 L1,0.456 C1,0.756 0.776,1 0.5,1 L0.5,1 C0.224,1 0,0.756 0,0.456 L0,0.074 C0,0.033 0.03,0 0.068,0 Z" transform="matrix(74.0,0.0,0.0,68.0,73.0,35.0)"/></clipPath>
+<linearGradient id="grad_5" gradientUnits="objectBoundingBox" x1="0.5000" y1="0.0000" x2="0.5000" y2="1.0000">
+<stop offset="0.0%" stop-color="#ffdb7c"/>
+<stop offset="50.0%" stop-color="#ff922a"/>
+<stop offset="100.0%" stop-color="#ef5a01"/>
+</linearGradient>
+<clipPath id="insClip_6"><path d="M0.07,0 L0.93,0 C0.969,0 1,0.224 1,0.5 L1,0.5 C1,0.776 0.969,1 0.93,1 L0.07,1 C0.031,1 0,0.776 0,0.5 L0,0.5 C0,0.224 0.031,0 0.07,0 Z" transform="matrix(86.0,0.0,0.0,12.0,67.0,31.0)"/></clipPath>
+<linearGradient id="grad_7" gradientUnits="objectBoundingBox" x1="0.5000" y1="0.0000" x2="0.5000" y2="1.0000">
+<stop offset="0.0%" stop-color="#ffb643"/>
+<stop offset="100.0%" stop-color="#e75b05"/>
+</linearGradient>
+<linearGradient id="grad_8" gradientUnits="objectBoundingBox" x1="0.5000" y1="0.0000" x2="0.5000" y2="1.0000">
+<stop offset="0.0%" stop-color="#754126"/>
+<stop offset="100.0%" stop-color="#44210f"/>
+</linearGradient>
+<clipPath id="insClip_9"><path d="M0.097,0 L0.903,0 C0.957,0 1,0.128 1,0.286 L1,0.81 C1,0.915 0.971,1 0.935,1 L0.065,1 C0.029,1 0,0.915 0,0.81 L0,0.286 C0,0.128 0.043,0 0.097,0 Z" transform="matrix(62.0,0.0,0.0,21.0,79.0,125.0)"/></clipPath>
+<linearGradient id="grad_10" gradientUnits="objectBoundingBox" x1="0.1465" y1="0.1465" x2="0.8536" y2="0.8536">
+<stop offset="0.0%" stop-color="#ffe099"/>
+<stop offset="100.0%" stop-color="#ffa442"/>
+</linearGradient>
+</defs>
+<g transform="matrix(1,0,0,1,-79.5,0.5)">
+<g transform="matrix(220.0,0.0,0.0,174.0,79.5,0.0)">
+    <g transform="scale(0.004545454545454545,0.005747126436781609)">
+<ellipse cx="0.5" cy="0.5" rx="0.5" ry="0.5" transform="matrix(158.0,0.0,0.0,158.0,31.0,8.0)" fill="url(#grad_0)" stroke="none"/>
+<ellipse cx="0.5" cy="0.5" rx="0.5" ry="0.5" transform="matrix(174.0,0.0,0.0,174.0,23.0,0.0)" fill="none" stroke="#ffd2ac" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+<ellipse cx="0.5" cy="0.5" rx="0.5" ry="0.5" transform="matrix(76.0,0.0,0.0,8.0,72.0,144.0)" fill="#9e3d0c" fill-opacity="0.022" stroke="none"/>
+<path d="M76,47 L56,47 C53,66 64,83 82,86" fill="none" stroke="#bf4504" stroke-width="8.0" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+<path d="M76,45 L56,45 C53,64 64,81 82,84" fill="none" stroke="#ff922d" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+<path d="M144,47 L164,47 C167,66 156,83 138,86" fill="none" stroke="#bb3c04" stroke-width="8.0" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+<path d="M144,45 L164,45 C167,64 156,81 138,84" fill="none" stroke="#ff8622" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+<path d="M0.278,0 L0.722,0 C0.876,0 1,0.068 1,0.152 L1,0.848 C1,0.932 0.876,1 0.722,1 L0.278,1 C0.124,1 0,0.932 0,0.848 L0,0.152 C0,0.068 0.124,0 0.278,0 Z" transform="matrix(18.0,0.0,0.0,33.0,101.0,94.0)" fill="url(#grad_1)" stroke="none"/>
+<path d="M0.146,0 L0.854,0 C0.935,0 1,0.224 1,0.5 L1,0.5 C1,0.776 0.935,1 0.854,1 L0.146,1 C0.065,1 0,0.776 0,0.5 L0,0.5 C0,0.224 0.065,0 0.146,0 Z" transform="matrix(24.0,0.0,0.0,7.0,98.0,102.0)" fill="url(#grad_2)" stroke="none"/>
+<path d="M0.068,0 L0.932,0 C0.97,0 1,0.033 1,0.074 L1,0.456 C1,0.756 0.776,1 0.5,1 L0.5,1 C0.224,1 0,0.756 0,0.456 L0,0.074 C0,0.033 0.03,0 0.068,0 Z" transform="matrix(74.0,0.0,0.0,68.0,73.0,35.0)" fill="url(#grad_3)" stroke="none"/>
+<path d="M0.068,0 L0.932,0 C0.97,0 1,0.033 1,0.074 L1,0.456 C1,0.756 0.776,1 0.5,1 L0.5,1 C0.224,1 0,0.756 0,0.456 L0,0.074 C0,0.033 0.03,0 0.068,0 Z" transform="matrix(74.0,0.0,0.0,68.0,73.0,35.0)" clip-path="url(#insClip_4)" fill="none" stroke="#d34f07" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+<path d="M0.5,0 L0.5,0 C0.776,0 1,0.056 1,0.125 L1,0.875 C1,0.944 0.776,1 0.5,1 L0.5,1 C0.224,1 0,0.944 0,0.875 L0,0.125 C0,0.056 0.224,0 0.5,0 Z" transform="matrix(7.0,0.0,0.0,28.0,81.0,45.0)" fill="#ffe5ae" fill-opacity="0.424" stroke="none"/>
+<path d="M0.07,0 L0.93,0 C0.969,0 1,0.224 1,0.5 L1,0.5 C1,0.776 0.969,1 0.93,1 L0.07,1 C0.031,1 0,0.776 0,0.5 L0,0.5 C0,0.224 0.031,0 0.07,0 Z" transform="matrix(86.0,0.0,0.0,12.0,67.0,31.0)" fill="url(#grad_5)" stroke="none"/>
+<path d="M0.07,0 L0.93,0 C0.969,0 1,0.224 1,0.5 L1,0.5 C1,0.776 0.969,1 0.93,1 L0.07,1 C0.031,1 0,0.776 0,0.5 L0,0.5 C0,0.224 0.031,0 0.07,0 Z" transform="matrix(86.0,0.0,0.0,12.0,67.0,31.0)" clip-path="url(#insClip_6)" fill="none" stroke="#d8580c" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+<path d="M0.02,0 L0.98,0 C0.991,0 1,0.224 1,0.5 L1,0.5 C1,0.776 0.991,1 0.98,1 L0.02,1 C0.009,1 0,0.776 0,0.5 L0,0.5 C0,0.224 0.009,0 0.02,0 Z" transform="matrix(51.0,0.0,0.0,2.0,73.0,33.0)" fill="#ffe8ae" stroke="none"/>
+<path d="M126.14,67.02 L119.3,72.91 L121.39,81.73 C121.63,82.71 121.24,83.74 120.43,84.33 C119.62,84.92 118.53,84.97 117.67,84.44 L110,79.72 L102.32,84.44 C101.46,84.96 100.37,84.91 99.56,84.32 C98.75,83.73 98.38,82.71 98.61,81.73 L100.7,72.91 L93.86,67.02 C93.1,66.36 92.81,65.32 93.12,64.36 C93.43,63.4 94.28,62.72 95.28,62.63 L104.24,61.91 L107.69,53.55 C108.07,52.62 108.98,52 109.99,52 C111,52 111.91,52.62 112.29,53.55 L115.75,61.91 L124.71,62.63 C125.71,62.72 126.56,63.39 126.87,64.35 C127.18,65.31 126.89,66.36 126.13,67.02 L126.14,67.02 Z" fill="#dc5406" stroke="none"/>
+<path d="M126.14,65.02 L119.3,70.91 L121.39,79.73 C121.63,80.71 121.24,81.74 120.43,82.33 C119.62,82.92 118.53,82.97 117.67,82.44 L110,77.72 L102.32,82.44 C101.46,82.96 100.37,82.91 99.56,82.32 C98.75,81.73 98.38,80.71 98.61,79.73 L100.7,70.91 L93.86,65.02 C93.1,64.36 92.81,63.32 93.12,62.36 C93.43,61.4 94.28,60.72 95.28,60.63 L104.24,59.91 L107.69,51.55 C108.07,50.62 108.98,50 109.99,50 C111,50 111.91,50.62 112.29,51.55 L115.75,59.91 L124.71,60.63 C125.71,60.72 126.56,61.39 126.87,62.35 C127.18,63.31 126.89,64.36 126.13,65.02 L126.14,65.02 Z" fill="#fff0c9" stroke="none"/>
+<path d="M0.136,0 L0.864,0 C0.939,0 1,0.244 1,0.545 L1,0.818 C1,0.919 0.98,1 0.955,1 L0.045,1 C0.02,1 0,0.919 0,0.818 L0,0.545 C0,0.244 0.061,0 0.136,0 Z" transform="matrix(44.0,0.0,0.0,11.0,88.0,117.0)" fill="url(#grad_7)" stroke="none"/>
+<path d="M0.097,0 L0.903,0 C0.957,0 1,0.128 1,0.286 L1,0.81 C1,0.915 0.971,1 0.935,1 L0.065,1 C0.029,1 0,0.915 0,0.81 L0,0.286 C0,0.128 0.043,0 0.097,0 Z" transform="matrix(62.0,0.0,0.0,21.0,79.0,125.0)" fill="url(#grad_8)" stroke="none"/>
+<path d="M0.097,0 L0.903,0 C0.957,0 1,0.128 1,0.286 L1,0.81 C1,0.915 0.971,1 0.935,1 L0.065,1 C0.029,1 0,0.915 0,0.81 L0,0.286 C0,0.128 0.043,0 0.097,0 Z" transform="matrix(62.0,0.0,0.0,21.0,79.0,125.0)" clip-path="url(#insClip_9)" fill="none" stroke="#39190c" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+<path d="M0.069,0 L0.931,0 C0.969,0 1,0.112 1,0.25 L1,0.75 C1,0.888 0.969,1 0.931,1 L0.069,1 C0.031,1 0,0.888 0,0.75 L0,0.25 C0,0.112 0.031,0 0.069,0 Z" transform="matrix(36.0,0.0,0.0,10.0,92.0,130.0)" fill="url(#grad_10)" stroke="none"/>
+<path d="M0.037,0 L0.963,0 C0.984,0 1,0.224 1,0.5 L1,0.5 C1,0.776 0.984,1 0.963,1 L0.037,1 C0.016,1 0,0.776 0,0.5 L0,0.5 C0,0.224 0.016,0 0.037,0 Z" transform="matrix(68.0,0.0,0.0,5.0,76.0,143.0)" fill="#411c09" stroke="none"/>
+<path d="M26,43 L28.5,50.5 L36,53 L28.5,55.5 L26,63 L23.5,55.5 L16,53 L23.5,50.5 L26,43 Z" fill="#ec6f18" stroke="none"/>
+<path d="M181.5,17 L184.38,25.63 L193,28.5 L184.38,31.38 L181.5,40 L178.63,31.38 L170,28.5 L178.63,25.63 L181.5,17 Z" fill="#ec6f18" stroke="none"/>
+<path d="M180,106 L182,112 L188,114 L182,116 L180,122 L178,116 L172,114 L178,112 L180,106 Z" fill="#ffa45d" stroke="none"/>
+<path d="M43,117 L44.5,121.5 L49,123 L44.5,124.5 L43,129 L41.5,124.5 L37,123 L41.5,121.5 L43,117 Z" fill="#ffa45d" stroke="none"/>
+<ellipse cx="0.5" cy="0.5" rx="0.5" ry="0.5" transform="matrix(6.0,0.0,0.0,6.0,6.0,89.0)" fill="#ffa45d" stroke="none"/>
+<ellipse cx="0.5" cy="0.5" rx="0.5" ry="0.5" transform="matrix(7.0,0.0,0.0,7.0,203.0,70.0)" fill="#ec6f18" stroke="none"/>
+<ellipse cx="0.5" cy="0.5" rx="0.5" ry="0.5" transform="matrix(5.0,0.0,0.0,5.0,50.0,15.0)" fill="#ec6f18" stroke="none"/>
+<ellipse cx="0.5" cy="0.5" rx="0.5" ry="0.5" transform="matrix(5.0,0.0,0.0,5.0,159.0,144.0)" fill="#ffa45d" stroke="none"/>
+    </g>
+</g>
+</g>
+</svg>

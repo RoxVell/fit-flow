@@ -1,61 +1,59 @@
 "use client";
 
-import { Trophy, Dumbbell } from "lucide-react";
-import { PrImprovement } from "@/components/workout/pr-improvement";
+import { Trophy, Dumbbell, ChartColumnIncreasing, Calculator } from "lucide-react";
 import { usePersonalRecords } from "@/lib/hooks/use-data";
-import { useExerciseLookup } from "@/lib/hooks/use-exercise-lookup";
+import { useFormat } from "@/lib/i18n/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import { getPrTypeLabels } from "@/lib/workout/pr-labels";
+import { getPrImprovement } from "@/lib/workout/pr-improvement";
+import { cn } from "@/lib/utils";
 
-export function RecentPRs() {
+const badges = {
+  weight: { icon: Dumbbell, color: "bg-brand-soft text-brand [&>svg]:rotate-45" },
+  volume: { icon: ChartColumnIncreasing, color: "bg-success-soft text-success" },
+  estimated_1rm: { icon: Calculator, color: "bg-violet-500/10 text-violet-700 dark:text-violet-300" },
+};
+
+export function RecentPRs({ showPercent = false }: { showPercent?: boolean }) {
   const records = usePersonalRecords();
   const t = useT();
-  const { getName } = useExerciseLookup();
-
+  const { formatNumber } = useFormat();
   const prLabels = getPrTypeLabels(t);
+  if (!records?.length) return null;
 
-  const prUnit = t.dashboard.kg;
-
-  if (!records || records.length === 0) return null;
-
-  const sorted = [...records].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-  );
-
+  const latest = [...records].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
   return (
-    <div className="rounded-xl border bg-card p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <Trophy className="h-4 w-4 text-primary" />
-        <h2 className="text-sm font-semibold">{t.dashboard.recentPRs}</h2>
-      </div>
-      <div className="space-y-2">
-        {sorted.slice(0, 5).map((pr) => {
+    <section className="panel px-4 pt-3 pb-2">
+      <h2 className="mb-2 flex items-center gap-2 text-base font-semibold">
+        <Trophy className="size-5 text-brand" />
+        {t.dashboard.recentPRs}
+      </h2>
+      <ul className="divide-y">
+        {latest.map((pr) => {
+          const { icon: Icon, color } = badges[pr.type];
+          const delta = getPrImprovement(pr, records);
           return (
-            <div
-              key={pr.id}
-              className="flex items-center justify-between gap-2"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <Dumbbell className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">
-                    {getName(pr.exerciseId, pr.exerciseName)}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {prLabels[pr.type] || pr.type}
-                  </p>
-                </div>
+            <li key={pr.id} className="flex min-h-[50px] items-center gap-2.5 py-1">
+              <span className={cn("grid size-8 shrink-0 place-items-center rounded-xl", color)}>
+                <Icon className="size-4.5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm leading-tight font-medium [overflow-wrap:anywhere]">{pr.exerciseName}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{prLabels[pr.type]}</p>
               </div>
-              <div className="text-right shrink-0 min-w-0">
-                <p className="text-sm font-bold">
-                  {pr.value} {prUnit}
-                </p>
-                <PrImprovement record={pr} history={records} unit={prUnit} />
+              <div className="shrink-0 text-right tabular-nums">
+                <p className="text-sm font-semibold">{formatNumber(pr.value)} {t.dashboard.kg}</p>
+                {delta && (
+                  <p className="text-xs font-medium text-success">
+                    +{formatNumber(delta.absolute)} {t.dashboard.kg}
+                    {showPercent && delta.percent !== null && ` (+${formatNumber(Math.round(delta.percent * 10) / 10)}%)`}
+                  </p>
+                )}
               </div>
-            </div>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }

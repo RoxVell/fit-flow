@@ -35,7 +35,7 @@ export function WorkoutEditSheet({
 }: WorkoutEditSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
+      <SheetContent side="bottom" className="max-h-[85dvh] overflow-hidden">
         {log && (
           <WorkoutEditForm
             key={`${log.id}:${log.revision}:${open}`}
@@ -114,11 +114,11 @@ function WorkoutEditForm({
 
   return (
     <>
-        <SheetHeader>
+        <SheetHeader className="shrink-0 pr-12 [overflow-wrap:anywhere]">
           <SheetTitle>{sessionLabel}</SheetTitle>
         </SheetHeader>
 
-        <div className="space-y-4 px-4 pb-2">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-2">
           {exercises
             .filter((exercise) => exercise.sets.some((s) => s.completed))
             .map((exercise) => {
@@ -153,9 +153,14 @@ function WorkoutEditForm({
                     placeholder={t.workout.exerciseNotePlaceholder}
                     rows={2}
                     aria-label={`${getName(exercise.exerciseId)} ${t.workout.exerciseNote}`}
-                    className="min-h-16 text-sm"
+                    className="min-h-10 text-sm"
                   />
                   <div className="space-y-2">
+                    <div aria-hidden className="grid grid-cols-[2rem_1fr_1fr] gap-2 text-center text-xs text-muted-foreground">
+                      <span />
+                      <span>{t.workout.weightColumn}</span>
+                      <span>{t.workout.repsColumn}</span>
+                    </div>
                     {completedSets.map((set, index) => (
                       <div
                         key={set.id}
@@ -215,7 +220,7 @@ function WorkoutEditForm({
         </div>
 
         {saveFailed && <p role="alert" className="px-4 text-sm text-destructive">{t.common.saveFailed}</p>}
-        <SheetFooter className="flex-row gap-2">
+        <SheetFooter className="shrink-0 flex-row gap-2 border-t pb-[calc(env(safe-area-inset-bottom)+1rem)]">
           <Button
             variant="outline"
             className="flex-1"

@@ -1,4 +1,5 @@
 import { test, expect } from "../fixtures/base";
+import { swipeLeft } from "../fixtures/gestures";
 import { startWorkout, logFirstSet, seedPreviousSet } from "../fixtures/workout";
 import type { ProgramEntity } from "../../src/lib/db/types";
 
@@ -82,10 +83,7 @@ test("swiping a set removes it as soon as the workout is interactive", async ({ 
   // Start in the row's empty spacer so the gesture doesn't focus an input.
   const x = box!.x + box!.width * 0.45;
   const y = box!.y + box!.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x - 90, y, { steps: 12 });
-  await page.mouse.up();
+  await swipeLeft(page, x, y);
   await expect(weights).toHaveCount(count - 1);
 });
 
