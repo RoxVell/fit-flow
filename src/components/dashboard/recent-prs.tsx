@@ -14,7 +14,7 @@ const badges = {
   estimated_1rm: { icon: Calculator, color: "bg-violet-500/10 text-violet-700 dark:text-violet-300" },
 };
 
-export function RecentPRs({ showPercent = false }: { showPercent?: boolean }) {
+export function RecentPRs() {
   const records = usePersonalRecords();
   const t = useT();
   const { formatNumber } = useFormat();
@@ -46,7 +46,7 @@ export function RecentPRs({ showPercent = false }: { showPercent?: boolean }) {
                 {delta && (
                   <p className="text-xs font-medium text-success">
                     +{formatNumber(delta.absolute)} {t.dashboard.kg}
-                    {showPercent && delta.percent !== null && ` (+${formatNumber(Math.round(delta.percent * 10) / 10)}%)`}
+                    {delta.percent !== null && ` (+${formatNumber(Math.round(delta.percent * 10) / 10)}%)`}
                   </p>
                 )}
               </div>

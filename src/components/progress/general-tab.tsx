@@ -13,7 +13,7 @@ export function GeneralTab() {
     <div className="space-y-4">
       <ProgressChart />
       <BodyPartProgressChart />
-      <RecentPRs showPercent />
+      <RecentPRs />
       {muscleLoad && (
         <MuscleHeatmap data={muscleLoad} />
       )}
